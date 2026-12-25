@@ -3,7 +3,35 @@
 *{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:#173f38;font:15px/1.7 system-ui,"Microsoft YaHei"}main{max-width:1150px;margin:auto;padding:4vw 3vw}header,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{margin:4px 0;font-size:clamp(24px,4vw,34px)}small,p{color:#56736b;font-size:14px}b{color:#a53768}button,.btn,input,select{font:inherit;border:1px solid #cedcd6;border-radius:9px;background:white;color:inherit;padding:8px 13px;max-width:100%}button,.btn,select,summary{cursor:pointer}button:hover,.btn:hover{border-color:#398675}.btn,.primary{background:#146653;color:white}section{display:grid;grid-template-columns:1.75fr 1fr;gap:18px;margin:24px 0 16px}article,details{background:white;border:1px solid #dfe6df;border-radius:18px;padding:21px;min-width:0}h3{margin:0;font-size:17px}#stage{background:#eaf1eb;border:1px dashed #a1bbb1;border-radius:12px;min-height:340px;display:grid;place-items:center;margin:16px 0;text-align:center;overflow:hidden}canvas{max-width:100%;max-height:65vh;touch-action:none;cursor:crosshair}#result{background:#f8edf3;border-radius:12px;padding:18px;margin:16px 0;color:#892653;font-size:24px;font-weight:bold}select,#variety{width:100%;margin:4px 0 12px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}#save{width:100%}details{margin-bottom:16px}summary{font-weight:bold}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left;font-size:14px}td,th{padding:10px;border-bottom:1px solid #e6ede8}#name{overflow-wrap:anywhere}input[type=number]{width:80px} @media(max-width:760px){section{grid-template-columns:1fr}article{padding:15px}}
 </style>
 <style>main{max-width:1140px}header>div{flex:1;min-width:260px}header label:first-of-type{background:white;color:#146653}progress{accent-color:#176c57;width:100%;height:7px}#groups tr:first-child{background:#edf4ef;font-weight:bold;position:sticky;top:0}#groups td:nth-child(5){color:#8b2656;font-weight:bold}details{margin-top:14px}#status{color:#146653}#batch{overflow-wrap:anywhere}section[hidden],#hidden[hidden]{display:none}button:disabled{opacity:.45}#blank{text-align:center;padding:55px 8px}summary{font-size:14px}</style>
-<main><header><div><b>✿　花卉繁育研究</b><h1>三角梅柱头可授性 <small>花期汇总版</small></h1></div><label class=btn>导入照片<input hidden type=file accept="image/*" multiple id=files></label><label class=btn>＋ 导入文件夹<input hidden type=file multiple webkitdirectory id=folder></label></header>
+<style>
+.titleEdit{display:inline-flex;align-items:center;gap:5px;padding:2px 4px;margin:-2px 0 -2px -4px;vertical-align:middle;color:inherit;font:inherit;line-height:1.45;text-align:left;border:none;background:transparent;border-radius:6px;white-space:normal}
+.titleEdit span{overflow-wrap:anywhere;min-width:0}
+.titleEdit::after{content:"";flex:none;width:16px;height:16px;background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23146653' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M15.5 5.5l3 3M4 20l4.5-1 12-12a2.12 2.12 0 0 0-3-3l-12 12L4 20z'/%3E%3C/svg%3E");opacity:.75}
+.titleEdit:hover,.titleEdit:focus-visible{background:#dfeee6;color:#115442}
+h1 .titleEdit{gap:9px}h1 .titleEdit::after{width:21px;height:21px}
+h1 small{white-space:nowrap;vertical-align:middle}
+.slideCard h3{min-width:0;max-width:100%}.photoCount{display:inline-block;white-space:nowrap;font-size:14px;color:#56736b;vertical-align:middle;font-weight:500;margin-left:12px}
+#overview .titleEdit{max-width:18em;font-weight:550;min-height:31px}
+#titleEditor{width:min(420px,calc(100% - 28px));padding:24px;color:inherit;border:1px solid #d5e4db;border-radius:18px;box-shadow:0 12px 50px #0c372528}
+#titleEditor::backdrop{background:#0b322c52}
+#titleEditor h2{font-size:21px;line-height:1.4;margin:0 0 15px}
+#titleEditor input{width:100%;padding:10px 12px;font-size:16px}
+#titleEditor input:focus{outline:2px solid #33816d;outline-offset:1px}
+#titleEditor p{margin:10px 0 22px;overflow-wrap:anywhere;line-height:1.6;font-size:13px}
+#titleEditor .bar{gap:8px}
+#originalTitle{background:transparent;border:none;color:#146653;margin-right:auto;padding:7px 0}
+#titleEditor button:disabled{cursor:default}
+@media(max-width:480px){#titleEditor{padding:18px}.titleEdit{min-height:32px}header>div{min-width:100%}}
+</style>
+<main><header><div><b>✿　花卉繁育研究</b><h1><span id=pageTitle></span> <small>花期汇总版</small></h1></div><label class=btn>导入照片<input hidden type=file accept="image/*" multiple id=files></label><label class=btn>＋ 导入文件夹<input hidden type=file multiple webkitdirectory id=folder></label></header>
+<dialog id=titleEditor aria-labelledby=editHeading aria-describedby=editHint>
+<form id=titleForm>
+<h2 id=editHeading>编辑标题</h2>
+<input id=editValue aria-labelledby=editHeading maxlength=120 required autocomplete=off autofocus>
+<p id=editHint></p>
+<div class=bar><button type=button id=originalTitle>恢复原名</button><button type=button id=cancelEdit>取消</button><button type=submit id=saveTitle class=primary>保存</button></div>
+</form>
+</dialog>
 <article style="margin:24px 0 14px"><div class=bar><strong id=batch>本地自动分析</strong><span id=status>等待导入</span></div><progress id=progress value=0 max=1></progress></article>
 <article style="margin-bottom:16px"><div class=bar><h3>各花期可授性参考</h3><button class=primary disabled id=phaseCSV>导出花期汇总 CSV</button></div><div style="overflow:auto"><table id=overview></table></div><small>按可见段覆盖率初筛，每张玻片计一次。超过全部玻片半数才标为主导档。未检出覆盖不等于无可授性。</small></article><article><div class=bar><h3>按文件夹查看</h3><div id=fold hidden><button id=unfoldAll>全部展开</button> <button id=foldAll>收起子目录</button></div><div><button disabled id=csv>导出明细</button> <button disabled id=exportGroups>导出玻片汇总</button></div></div>
 <p id=blank>选择品种文件夹，按原目录展开各花期和玻片。<br>例如 1-1、1-2、1-3 全部分析完成后，生成一条 1 号玻片结果。</p>
@@ -36,7 +64,7 @@
 <small id=source style="overflow-wrap:anywhere"></small><div hidden><div class=pair><label>品种<input id=variety placeholder="填写品种"></label><label>花期<select id=phase><option>待选择</option><option>未开期</option><option>初期</option><option>半开期</option><option>全盛期</option><option>末期</option><option>盛开期</option><option>初开期</option><option>衰败期</option><option>其他</option></select></label></div><label>柱头编号（按文件名前缀分组）<input style="width:100%" id=sample></label><p><input style="width:100%" id=memo placeholder="备注，如气泡位置、视野重叠"></p>
 <div class=pair><label>柱头显色<select id=color><option>无颜色变化</option><option>变色不明显</option><option>蓝色</option><option>蓝紫色</option><option>显色不确定</option></select></label><label>气泡数量<select id=bubbles><option>无</option><option>少量</option><option>有（中等）</option><option>大量</option><option>不确定</option></select></label></div>
 <small>可根据原图修正两项观察。单张照片无法确认颜色变化或气泡来源，请对照反应前视野。</small><p id=note>尚未用已知等级样本校准，仅供初筛。</p>
-<button class=primary id=save>保存当前视野修正</button></div></article></section><div hidden><table id=log><thead><tr><th>照片</th><th>品种</th><th>花期</th><th>编号</th><th>备注</th><th>显色</th><th>气泡</th><th>初判</th><th>来源</th><th>操作</th></tr></thead><tbody></tbody></table></div></details>
+<button class=primary id=save>保存当前视野修正</button></div></article></section><div hidden><table id=log><thead><tr><th>照片</th><th>品种</th><th>花期</th><th>玻片标题</th><th>备注</th><th>显色</th><th>气泡</th><th>覆盖率</th><th>覆盖参考</th><th>杜文四级</th><th>原始目录</th><th>操作</th></tr></thead><tbody></tbody></table></div></details>
 <details><summary>两套文献标准与估算方法</summary>
 <p><b>杨福伟等（2025）《三角梅花部特征及杂交亲和性研究》</b>　第 1857 页 1.2.3，图 3。0.5% 联苯胺，染色 10 min。结合蓝色反应液和起泡表现，气泡包裹长度不足 1/3 为较弱，1/3 至 2/3 为较强，均匀大量气泡完全包裹为很强。超过 2/3 但未完全包裹未单独定义。未检出覆盖不代表无可授性。</p>
 <p>软件在最大连通组织区域内估计一条弯曲轴线，将附近圆环按半径投影，合并重叠区间，计算覆盖长度占可见轴线的比例。玻片取可定位视野的中位数。局部截断、花柱混入及圆环误检会影响估计，不能凭局部全覆盖推断整柱头很强。该图像算法和汇总方式为软件近似。软件用 ++、+++ 标注较弱和较强覆盖区间，非杜文四级结论。大于 2/3 或局部全覆盖不直接赋 ++++。跨档表示不同视野分属不同区间。</p>
@@ -228,28 +256,110 @@ return aa.length-bb.length||slide(a).localeCompare(slide(b),'zh-CN',{numeric:tru
 }
 function info(file){
 let path=file.webkitRelativePath||file.name,parts=path.split('/');parts.pop()
-let dir=parts.join('/'),batch=parts[0]||'单张导入'
-let phase=[...parts].reverse().find(x=>rank(x)<99||/期$/.test(x))||'待选择'
-let title=[...parts].reverse().find(x=>x.includes('柱头可授'))
+return {...dirInfo(parts.join('/')),path}
+}
+function dirInfo(dir){
+let parts=dir?dir.split('/'):[],batch=parts[0]||'单张导入'
+let phase=[...parts].reverse().find(x=>rank(x)<99||/期$/.test(x)),k=parts.lastIndexOf(phase)
+let title=[...parts].reverse().find(x=>x.includes('柱头可授')),j=parts.lastIndexOf(title)
 let variety=title?title.split('柱头可授')[0].replace(/^\d{4}[.年_-]\d{1,2}[.月_-]\d{1,2}日?[ _-]*/,'').trim():''
-if(!variety){let k=parts.lastIndexOf(phase);variety=k>0?parts[k-1]:k<0?parts[0]||'':'';}return {dir,path,batch,phase:phase==='待选择'?'未识别':phase,variety}
+if(!variety){j=k>0?k-1:k<0&&dir?0:-1;variety=parts[j]||''}
+const prefix=i=>'dir:'+parts.slice(0,i+1).join('/')
+return {dir,batch,phase:phase||'未识别',variety,batchKey:prefix(0),phaseKey:k>=0?prefix(k):'phase:'+dir,varietyKey:j>=0&&j!==k?prefix(j):'variety:'+dir}
 }
 let busy=false,overrides=new Map()
+// Display names never participate in sorting, grouping or measurement.
+const defaultPage='三角梅柱头可授性',pageStorage='stigma.pageTitle.v1'
+const editor=$('titleEditor'),editValue=$('editValue')
+let editing=null
+rows.titles=new Map()
+try{let saved=localStorage.getItem(pageStorage);if(saved&&saved.trim())rows.titles.set('page',saved)}catch{}
+function titleOf(key,original,source=rows){return source.titles?.get(key)||original}
+function slideKey(dir,id){return 'slide:'+JSON.stringify([dir,id])}
+function slideName(id){return /^\d+$/.test(id)?id+' 号玻片':id}
+function displayDir(dir,source=rows){
+if(!dir)return titleOf('dir:','单张导入',source)
+let parts=dir.split('/')
+return parts.map((name,i)=>titleOf('dir:'+parts.slice(0,i+1).join('/'),name,source)).join('/')
+}
+function rootName(source){
+let meta=dirInfo(source[0][18]);return titleOf(meta.batchKey,meta.batch,source)
+}
+function updateLabel(node){
+let {key,original,kind}=node.dataset,label=titleOf(key,original)
+if(!kind){node.textContent=label;return}
+node.firstElementChild.textContent=label
+node.title='编辑'+kind+' · '+label
+node.setAttribute('aria-label','编辑'+kind+'「'+label+'」')
+}
+function addLabel(parent,key,original,kind=''){
+let node=document.createElement(kind?'button':'span')
+Object.assign(node.dataset,{key,original,kind})
+if(kind){
+node.className='titleEdit';node.type='button'
+node.append(document.createElement('span'))
+node.onclick=e=>{
+e.stopPropagation();e.preventDefault()
+if(busy)return
+editing={key,original,kind}
+$('editHeading').textContent='编辑'+kind
+editValue.value=titleOf(key,original)
+$('originalTitle').disabled=!rows.titles.has(key)
+$('saveTitle').disabled=false
+$('editHint').textContent=(rows.titles.has(key)?'原名为「'+original+'」。':'')+(key==='page'?'大标题会保存在此浏览器中。':'仅修改本批次的显示名称和导出内容，保留原始文件名和分组。')
+editor.showModal();editValue.select()
+}
+}
+updateLabel(node);parent.append(node);return node
+}
+function setTitle(key,value){
+if(busy)return
+let name=value.trim()
+if(name)rows.titles.set(key,name);else rows.titles.delete(key)
+if(key==='page'){
+try{if(name)localStorage.setItem(pageStorage,name);else localStorage.removeItem(pageStorage)}catch{}
+document.title=name||'三角梅 · 柱头可授性'
+}
+for(let node of document.querySelectorAll('[data-key]'))if(node.dataset.key===key)updateLabel(node)
+if(rows.length&&key.startsWith('dir:')){
+for(let opt of $('jump').options)opt.textContent=displayFile(list[+opt.value])
+}
+}
+editValue.oninput=()=>{$('saveTitle').disabled=!editValue.value.trim()}
+$('titleForm').onsubmit=e=>{
+e.preventDefault()
+let value=editValue.value.trim()
+if(!editing||!value)return
+setTitle(editing.key,value===editing.original?'':value)
+editor.close()
+}
+$('cancelEdit').onclick=()=>editor.close()
+$('originalTitle').onclick=()=>{if(editing)setTitle(editing.key,'');editor.close()}
+editor.onclose=()=>{editing=null}
+addLabel($('pageTitle'),'page',defaultPage,'大标题')
+if(rows.titles.has('page'))document.title=rows.titles.get('page')
+function displayFile(file){
+let m=info(file)
+return m.dir?displayDir(m.dir)+'/'+file.name:file.name
+}
 function slide(f){return f.name.match(/^(\d+)(?=[-_.－])/ )?.[1]||f.name}
 function key(f){return JSON.stringify([info(f).dir,slide(f)])}
 function ingest(files){
-if(busy)return
+if(busy||editor.open)return
 if(params.some(e=>!e.value||!e.validity.valid)||+params[0].value>=+params[1].value||+params[2].value>=+params[3].value)return $('status').textContent='分析参数无效'
 let next=[...files].filter(x=>/\.(jpg|jpeg|png|webp|bmp|gif|avif)$/i.test(x.name))
 if(!next.length)return $('status').textContent='未找到支持的图片'
 if(rows.length){
-const old=rows,d=document.createElement('div');d.textContent=old[0][20]+' · '+old.length+' 张照片 '
+const old=rows,d=document.createElement('div');d.textContent=rootName(old)+' · '+old.length+' 张照片 '
 for(let flag of ['phase',false,true]){let b=document.createElement('button');b.textContent=flag==='phase'?'花期汇总':flag?'玻片汇总':'明细';b.onclick=()=>download(flag,old);d.append(b)}
 $('archives').prepend(d);$('history').hidden=false}
-$('blank').hidden=true;$('preview').open=false;rows=[];overrides.clear();renderGroups();$("log").tBodies[0].textContent="";list=next.sort(compareFiles)
+const page=rows.titles.get('page')
+$('blank').hidden=true;$('preview').open=false;rows=[];rows.titles=new Map(page?[['page',page]]:[]);overrides.clear();renderGroups();$("log").tBodies[0].textContent="";list=next.sort(compareFiles)
 defaults.clear()
 $('jump').replaceChildren(...list.map((x,i)=>new Option(info(x).path,i)))
-$('batch').textContent=info(list[0]).batch+' · '+new Set(list.map(x=>info(x).dir)).size+' 个目录 · '+list.length+' 张照片 · 跳过 '+(files.length-list.length)+' 个文件'
+let meta=info(list[0]);$('batch').replaceChildren()
+addLabel($('batch'),meta.batchKey,meta.batch,'批次名称')
+$('batch').append(' · '+new Set(list.map(x=>info(x).dir)).size+' 个目录 · '+list.length+' 张照片 · 跳过 '+(files.length-list.length)+' 个文件')
 runBatch()
 }
 $('jump').onchange=e=>load(+e.target.value)
@@ -257,7 +367,7 @@ async function load(i){if(!list.length)return
 pos=(i+list.length)%list.length;let file=list[pos],id=++token
 let meta=info(file),saved=defaults.get(meta.dir)||meta
 $('jump').value=pos
-$('source').textContent='来源目录　'+(meta.dir||'单张导入')+' · 同目录沿用品种和花期，可修改'
+$('source').textContent='原始目录　'+(meta.dir||'单张导入')
 $('variety').value=saved.variety
 if(![...$('phase').options].some(o=>o.value===saved.phase))$('phase').add(new Option(saved.phase,saved.phase))
 $('phase').value=saved.phase
@@ -301,8 +411,12 @@ thumb.getContext('2d').drawImage(img,(240-w)/2,(180-h)/2,w,h)
 row.thumb=thumb.toDataURL('image/jpeg',.78)
 return row}
 function detail(r,i,body){
-let tr=body.insertRow()
-for(let x of [...r.slice(0,7),percent(r[22]),band(r[22]),secondary(r[7]),r[18]])tr.insertCell().textContent=x
+let tr=body.insertRow(),meta=dirInfo(r[18])
+tr.insertCell().textContent=r[0]
+addLabel(tr.insertCell(),meta.varietyKey,r[1]||'未识别')
+addLabel(tr.insertCell(),meta.phaseKey,r[2])
+addLabel(tr.insertCell(),slideKey(r[18],r[3]),slideName(r[3]))
+for(let x of [...r.slice(4,7),percent(r[22]),band(r[22]),secondary(r[7]),r[18]])tr.insertCell().textContent=x
 let b=document.createElement('button');b.textContent=r[21]+' · 查看';b.onclick=()=>{if(!busy){$('preview').open=true;load(i);$('preview').scrollIntoView()}};tr.insertCell().append(b)}
 function percent(x){return Number.isFinite(x)?(x*100).toFixed(1)+'%':'未定位'}
 function band(x){
@@ -335,14 +449,15 @@ let root=$('groups')
 if(!part){root.replaceChildren();folders.clear();$('fold').hidden=true;return}
 let r=grouped(part)[1],startAt=rows.length-part.length
 function el(parent,tag,value,cls){let n=document.createElement(tag);if(cls)n.className=cls;if(value!=null)n.textContent=value;parent.append(n);return n}
-let parent=root,path=''
+let parent=root,path='',meta=dirInfo(r[3])
 for(let name of r[3]?r[3].split('/'):['单张导入']){
 path+='/'+name
 let node=folders.get(path)
 if(!node){
 let box=el(parent,'details',null,'folderNode'),title=el(box,'summary')
 box.open=parent===root||!parent.querySelector('.folderNode[open]')
-el(title,'span',name)
+let key='dir:'+(r[3]?path.slice(1):'')
+addLabel(title,key,name,key===meta.phaseKey?'花期':key===meta.varietyKey?'品种名称':'文件夹名称')
 let count=el(title,'small')
 node={box,count,slides:0,photos:0};folders.set(path,node)
 }
@@ -352,7 +467,9 @@ parent=node.box
 }
 $('fold').hidden=false
 let card=el(parent,'div',null,'slideCard'),head=el(card,'div',null,'bar')
-el(head,'h3',(/^\d+$/.test(r[2])?r[2]+' 号玻片':r[2])+'　'+r[4]+' 张照片')
+let heading=el(head,'h3')
+addLabel(heading,slideKey(r[3],r[2]),slideName(r[2]),'玻片标题')
+el(heading,'span',r[4]+' 张照片','photoCount')
 card.title=r[3]
 let shots=el(card,'div',null,'shots')
 part.forEach((row,n)=>{
@@ -377,6 +494,8 @@ for(let r of source){
 let key=JSON.stringify([r[1]||'未识别',r[2]]),id=JSON.stringify([r[18],r[3]])
 if(!groups.has(key))groups.set(key,new Map())
 let slides=groups.get(key)
+if(!slides.dirs)slides.dirs=new Set()
+slides.dirs.add(r[18])
 if(!slides.has(id))slides.set(id,[])
 if(r[21]!=='失败'&&Number.isFinite(r[22]))slides.get(id).push(r[22])
 }
@@ -391,9 +510,18 @@ if(new Set(a.map(band)).size>1)mixed++
 }
 let most=Math.max(...counts.slice(0,4)),dominant=most>n/2
 let label=dominant?['较弱','较强','高覆盖（未定强度）','未检出覆盖'][counts.indexOf(most)]:counts[4]>=n/2?'定位不足':'表现不一'
-result.push([...JSON.parse(key),label,n,percent(median(ratios)),...counts,mixed,dominant?percent(most/n):'—','软件参考。单片取已定位视野覆盖率中位数。正值不足1/3为较弱，1/3至2/3为较强，超过2/3为高覆盖。主导档须超过全部玻片一半。跨档为同片视野分档不同，已包含在总数内。未检出不等于无可授性。'])
+let line=[...JSON.parse(key),label,n,percent(median(ratios)),...counts,mixed,dominant?percent(most/n):'—','软件参考。单片取已定位视野覆盖率中位数。正值不足1/3为较弱，1/3至2/3为较强，超过2/3为高覆盖。主导档须超过全部玻片一半。跨档为同片视野分档不同，已包含在总数内。未检出不等于无可授性。']
+line.dirs=[...slides.dirs];result.push(line)
 }
 return result}
+function phaseLabels(line,j,source){
+let items=new Map()
+for(let dir of line.dirs){
+let meta=dirInfo(dir),key=j===0?meta.varietyKey:meta.phaseKey
+items.set(key,titleOf(key,line[j],source))
+}
+return items
+}
 function overview(){
 let table=$('overview');table.replaceChildren()
 phaseReport(rows).forEach((r,i)=>{
@@ -401,6 +529,14 @@ let tr=table.insertRow()
 for(let j of [0,1,2,3,4,5,6,7,8,9,10]){
 let cell=tr.insertCell();cell.textContent=r[j]
 if(!i){cell.style.cssText='font-weight:600;background:#edf4ef'}
+else if(j<2){
+let labels=phaseLabels(r,j,rows)
+cell.textContent=''
+for(let [key] of labels){
+if(cell.firstChild)cell.append(' / ')
+addLabel(cell,key,r[j],j===0?'品种名称':'花期')
+}
+}
 else if(j===2){cell.style.cssText='font-weight:bold;color:#146653;background:#eaf6ef'
 if(r[j]!=='较强')cell.style.cssText='font-weight:bold;color:#805327;background:#fff4df'}
 else if(j===4&&r[j].endsWith('%'))cell.style.background='linear-gradient(to right,#d6eee4 '+r[j]+',transparent '+r[j]+')'
@@ -425,9 +561,28 @@ load(0)}
 $('exportGroups').onclick=()=>download(true)
 $('csv').onclick=()=>download(false)
 function globalRows(){return rows}
+function csvRows(summary,source=rows){
+let phase=summary==='phase',title=titleOf('page',defaultPage,source)
+let result=phase?phaseReport(source):summary?report(source):[['照片','品种','花期','柱头编号','备注','显色','气泡','杜文四级','覆盖参考（软件映射）','显色候选占比%','疑似气泡数','选区x/y/宽/高','画布尺寸','轻微%','明显%','少量上限','大量下限','图像模式','来源目录','相对路径','导入根目录','处理状态','可见段覆盖比例(0至1)'],...source.map(r=>r.map((v,i)=>i===7?secondary(v):i===8?band(r[22]):v))]
+result[0].push(...(phase?[]:['玻片标题']),'显示目录','页面标题','原始品种','原始花期')
+for(let r of result.slice(1)){
+let k=phase?0:1,original=[r[k],r[k+1]]
+if(phase){
+for(let j of [0,1])r[j]=[...phaseLabels(r,j,source).values()].join(' / ')
+r.push(r.dirs.map(dir=>displayDir(dir,source)).join('、'))
+}else{
+let dir=r[summary?0:18],id=r[3],meta=dirInfo(dir)
+r[1]=titleOf(meta.varietyKey,r[1],source);r[2]=titleOf(meta.phaseKey,r[2],source)
+r.push(titleOf(slideKey(dir,id),slideName(id),source),displayDir(dir,source))
+}
+r.push(title,...original)
+}
+return result
+}
 function download(summary,rows=globalRows()){if(!rows.length)return alert('请先确认记录')
-let str=(summary==='phase'?phaseReport(rows):summary?report(rows):[['照片','品种','花期','柱头编号','备注','显色','气泡','杜文四级','覆盖参考（软件映射）','显色候选占比%','疑似气泡数','选区x/y/宽/高','画布尺寸','轻微%','明显%','少量上限','大量下限','图像模式','来源目录','相对路径','导入根目录','处理状态','可见段覆盖比例(0至1)'],...rows.map(r=>r.map((v,i)=>i===7?secondary(v):i===8?band(r[22]):v))]).map(r=>r.map(x=>'"'+String(x).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
-let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',str],{type:'text/csv'}));a.download=(new Set(rows.map(r=>r[20])).size===1?rows[0][20]:'多目录')+'_'+(summary==='phase'?'花期汇总.csv':summary?'柱头汇总.csv':'照片明细.csv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+let str=csvRows(summary,rows).map(r=>r.map(x=>'"'+String(x).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
+let prefix=new Set(rows.map(r=>r[20])).size===1?rootName(rows):'多目录'
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',str],{type:'text/csv'}));a.download=prefix.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)+'_'+(summary==='phase'?'花期汇总.csv':summary?'柱头汇总.csv':'照片明细.csv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 </script></main></html>
 
 
