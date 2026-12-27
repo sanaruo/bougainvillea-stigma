@@ -22,8 +22,34 @@ h1 small{white-space:nowrap;vertical-align:middle}
 #originalTitle{background:transparent;border:none;color:#146653;margin-right:auto;padding:7px 0}
 #titleEditor button:disabled{cursor:default}
 @media(max-width:480px){#titleEditor{padding:18px}.titleEdit{min-height:32px}header>div{min-width:100%}}
+#reportPanel{margin-bottom:16px}
+.tabs,.reportButtons,.exportLinks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tabs{padding:3px;background:#edf4ef;border-radius:10px;gap:0}
+.tabs button{border:0;background:transparent;font-size:14px;padding:6px 12px}
+.tabs [aria-pressed=true]{background:white;color:#146653;font-weight:650;box-shadow:0 1px 4px #13463724}
+#reportPanel button:disabled{cursor:default}
+#csvImport{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;padding:0;border:0}
+#csvLabel{cursor:pointer;color:#146653;font-size:14px;display:inline-block;padding:5px 0}
+#csvLabel:hover{text-decoration:underline}#csvLabel:focus-within{outline:2px solid #146653}
+.reportTable{overflow:auto;max-height:60vh;margin:12px 0 8px}
+.reportTable table tr:first-child{font-weight:600;background:#edf4ef;position:sticky;top:0;z-index:1}
+#allOverview td:nth-child(-n+2){font-weight:600}
+#allOverview tr:not(:first-child) td:nth-child(3){font-weight:650;color:#805327;background:#fff4df}
+#allOverview tr:not(:first-child) td.strongResult{color:#146653;background:#eaf6ef}
+#sessionStats{font-weight:600;color:#146653;display:block;font-size:15px;margin:12px 0 4px}
+#sessionStats:empty,#csvNotice:empty{display:none}
+#csvNotice{overflow-wrap:anywhere;display:block;color:#8b2656}
+#history{border:0;border-top:1px solid #dfe6df;border-radius:0;padding:12px 0 0;margin:10px 0 0}
+.batchRow{border-top:1px solid #edf1ee;padding:8px 0;font-size:14px}
+.batchRow label{flex:1 1 270px;overflow-wrap:anywhere;cursor:pointer}
+.batchRow input{accent-color:#146653;width:16px;height:16px;vertical-align:middle;margin:0 8px 2px 0}
+.batchRow b,#duplicateNote{font-size:13px;color:#935326}
+.exportLinks button,#selectAll{font-size:13px;padding:4px 9px}
+.reportTools{margin-top:8px;gap:4px 12px}
+#reportPanel [hidden]{display:none}
+@media(max-width:610px){.reportButtons{width:100%}.reportButtons button{flex:auto;font-size:14px}.reportTable td{padding:8px}.batchRow{gap:5px}}
 </style>
-<main><header><div><b>✿　花卉繁育研究</b><h1><span id=pageTitle></span> <small>花期汇总版</small></h1></div><label class=btn>导入照片<input hidden type=file accept="image/*" multiple id=files></label><label class=btn>＋ 导入文件夹<input hidden type=file multiple webkitdirectory id=folder></label></header>
+<main><header><div><b>✿　花卉繁育研究</b><h1><span id=pageTitle></span> <small>全部批次汇总版</small></h1></div><label class=btn>导入照片<input hidden type=file accept="image/*" multiple id=files></label><label class=btn>＋ 导入文件夹<input hidden type=file multiple webkitdirectory id=folder></label></header>
 <dialog id=titleEditor aria-labelledby=editHeading aria-describedby=editHint>
 <form id=titleForm>
 <h2 id=editHeading>编辑标题</h2>
@@ -33,7 +59,21 @@ h1 small{white-space:nowrap;vertical-align:middle}
 </form>
 </dialog>
 <article style="margin:24px 0 14px"><div class=bar><strong id=batch>本地自动分析</strong><span id=status>等待导入</span></div><progress id=progress value=0 max=1></progress></article>
-<article style="margin-bottom:16px"><div class=bar><h3>各花期可授性参考</h3><button class=primary disabled id=phaseCSV>导出花期汇总 CSV</button></div><div style="overflow:auto"><table id=overview></table></div><small>按可见段覆盖率初筛，每张玻片计一次。超过全部玻片半数才标为主导档。未检出覆盖不等于无可授性。</small></article><article><div class=bar><h3>按文件夹查看</h3><div id=fold hidden><button id=unfoldAll>全部展开</button> <button id=foldAll>收起子目录</button></div><div><button disabled id=csv>导出明细</button> <button disabled id=exportGroups>导出玻片汇总</button></div></div>
+<article id=reportPanel>
+<div class=bar><h3>各花期可授性参考</h3>
+<div class=tabs role=group aria-label="查看范围"><button id=currentTab aria-pressed=true>当前批次</button><button id=allTab aria-pressed=false disabled>全部批次</button></div>
+<div class=reportButtons><button disabled id=phaseCSV>当前花期汇总 CSV</button><button class=primary disabled id=sessionExcel>导出全部汇总 Excel</button></div></div>
+<div id=sessionStats aria-live=polite></div>
+<div id=currentView class=reportTable hidden><table id=overview></table></div>
+<div id=allView class=reportTable hidden><table id=allOverview></table></div>
+<small id=reportHelp>连续导入多个文件夹后，可按品种和花期查看总表，一次导出所有批次。</small>
+<div class="bar reportTools"><label id=csvLabel title="在旧页面逐批导出照片明细，在此一次选中多份 CSV">＋ 合并旧版明细 CSV（可多选）<input type=file accept=".csv,text/csv" multiple id=csvImport></label><small>数据仅保留在本页，刷新或关闭前请导出。</small></div>
+<small id=csvNotice role=status></small>
+<details id=history hidden><summary>本次会话的批次清单 <span id=selectionCount></span>　<span id=duplicateNote></span></summary>
+<div class="bar reportTools"><small>默认全部纳入。取消勾选只影响总表和 Excel，单批导出仍可用。</small><button id=selectAll>全部纳入</button></div>
+<div id=archives></div></details>
+</article>
+<article><div class=bar><h3>当前批次 · 按文件夹查看</h3><div id=fold hidden><button id=unfoldAll>全部展开</button> <button id=foldAll>收起子目录</button></div><div><button disabled id=csv>导出明细</button> <button disabled id=exportGroups>导出玻片汇总</button></div></div>
 <p id=blank>选择品种文件夹，按原目录展开各花期和玻片。<br>例如 1-1、1-2、1-3 全部分析完成后，生成一条 1 号玻片结果。</p>
 <style>
 .slideCard{margin:18px 0;padding:18px;background:#f7faf7;border:1px solid #dce8df;border-radius:14px}
@@ -54,7 +94,6 @@ h1 small{white-space:nowrap;vertical-align:middle}
 @media(max-width:650px){.folderNode{padding-left:7px;padding-right:5px}.folderNode>summary small{font-size:12px}}
 </style><div id=groups></div>
 <small>主结果取已定位视野的覆盖率中位数。加号为软件参考映射，杜文四级另列。未检出覆盖不代表无可授性。关闭前请导出。</small></article>
-<details id=history hidden><summary>本次会话的历史批次</summary><div id=archives></div></details>
 <details id=preview><summary>单张照片放大查看</summary><select id=jump></select><section><article><div class=bar><h3>01　显微视野</h3><button id=reset>恢复全图</button></div>
 <div id=stage><div id=empty><div style="font-size:48px;color:#438470">⊕</div><strong>拖入显微照片，自动开始分析</strong><p>支持 JPG、PNG，可一次导入多张</p><button id=demo>试用模拟图</button></div><canvas hidden id=view></canvas></div>
 <div class=bar><small id=name style="white-space:pre-wrap">照片仅在本机处理</small><label><input type=checkbox checked id=marks> 显示标记</label></div>
@@ -268,7 +307,7 @@ const prefix=i=>'dir:'+parts.slice(0,i+1).join('/')
 return {dir,batch,phase:phase||'未识别',variety,batchKey:prefix(0),phaseKey:k>=0?prefix(k):'phase:'+dir,varietyKey:j>=0&&j!==k?prefix(j):'variety:'+dir}
 }
 let busy=false,overrides=new Map()
-// Display names never participate in sorting, grouping or measurement.
+// Raw paths identify slides. Only the cross-batch summary pools matching display labels.
 const defaultPage='三角梅柱头可授性',pageStorage='stigma.pageTitle.v1'
 const editor=$('titleEditor'),editValue=$('editValue')
 let editing=null
@@ -324,6 +363,7 @@ for(let node of document.querySelectorAll('[data-key]'))if(node.dataset.key===ke
 if(rows.length&&key.startsWith('dir:')){
 for(let opt of $('jump').options)opt.textContent=displayFile(list[+opt.value])
 }
+if(batches.length)renderSession()
 }
 editValue.oninput=()=>{$('saveTitle').disabled=!editValue.value.trim()}
 $('titleForm').onsubmit=e=>{
@@ -349,10 +389,8 @@ if(busy||editor.open)return
 if(params.some(e=>!e.value||!e.validity.valid)||+params[0].value>=+params[1].value||+params[2].value>=+params[3].value)return $('status').textContent='分析参数无效'
 let next=[...files].filter(x=>/\.(jpg|jpeg|png|webp|bmp|gif|avif)$/i.test(x.name))
 if(!next.length)return $('status').textContent='未找到支持的图片'
-if(rows.length){
-const old=rows,d=document.createElement('div');d.textContent=rootName(old)+' · '+old.length+' 张照片 '
-for(let flag of ['phase',false,true]){let b=document.createElement('button');b.textContent=flag==='phase'?'花期汇总':flag?'玻片汇总':'明细';b.onclick=()=>download(flag,old);d.append(b)}
-$('archives').prepend(d);$('history').hidden=false}
+for(const row of rows)delete row.thumb
+$('csvNotice').textContent=''
 const page=rows.titles.get('page')
 $('blank').hidden=true;$('preview').open=false;rows=[];rows.titles=new Map(page?[['page',page]]:[]);overrides.clear();renderGroups();$("log").tBodies[0].textContent="";list=next.sort(compareFiles)
 defaults.clear()
@@ -488,19 +526,28 @@ part.forEach((row,n)=>detail(row,startAt+n,table.tBodies[0]))
 }
 $('unfoldAll').onclick=()=>folders.forEach(n=>n.box.open=true)
 $('foldAll').onclick=()=>folders.forEach(n=>n.box.open=n.box.parentElement===$('groups')&&!!n.box.querySelector('.folderNode'))
-function phaseReport(source){
+function phaseReport(source,across=false){
 let groups=new Map()
-for(let r of source){
-let key=JSON.stringify([r[1]||'未识别',r[2]]),id=JSON.stringify([r[18],r[3]])
+for(let entry of source){
+let r=across?entry.row:entry,number=across?entry.number:0
+let variety=r[1]||'未识别',phase=r[2]||'未识别'
+if(across){
+let meta=dirInfo(r[18])
+variety=titleOf(meta.varietyKey,variety,entry.batch)
+phase=titleOf(meta.phaseKey,phase,entry.batch)
+}
+let key=JSON.stringify([variety,phase]),id=JSON.stringify([number,r[18],r[3]])
 if(!groups.has(key))groups.set(key,new Map())
 let slides=groups.get(key)
-if(!slides.dirs)slides.dirs=new Set()
+if(!slides.dirs){slides.dirs=new Set();slides.photos=0;slides.batches=new Set()}
 slides.dirs.add(r[18])
+slides.photos++;slides.batches.add(number)
 if(!slides.has(id))slides.set(id,[])
 if(r[21]!=='失败'&&Number.isFinite(r[22]))slides.get(id).push(r[22])
 }
 function median(a){let n=a.length;a.sort((a,b)=>a-b);return n?(a[(n-1)>>1]+a[n>>1])/2:NaN}
 let result=[['品种','花期','可授性参考（覆盖率）','玻片数','覆盖率中位数','较弱（片）','较强（片）','高覆盖（片）','未检出覆盖（片）','未定位（片）','跨档（片）','主导档占全部玻片','判读说明']]
+if(across)result[0].splice(4,0,'照片数','批次数')
 for(let [key,slides] of groups){
 let n=slides.size,counts=[0,0,0,0,0],ratios=[],mixed=0
 for(let a of slides.values()){
@@ -511,7 +558,9 @@ if(new Set(a.map(band)).size>1)mixed++
 let most=Math.max(...counts.slice(0,4)),dominant=most>n/2
 let label=dominant?['较弱','较强','高覆盖（未定强度）','未检出覆盖'][counts.indexOf(most)]:counts[4]>=n/2?'定位不足':'表现不一'
 let line=[...JSON.parse(key),label,n,percent(median(ratios)),...counts,mixed,dominant?percent(most/n):'—','软件参考。单片取已定位视野覆盖率中位数。正值不足1/3为较弱，1/3至2/3为较强，超过2/3为高覆盖。主导档须超过全部玻片一半。跨档为同片视野分档不同，已包含在总数内。未检出不等于无可授性。']
-line.dirs=[...slides.dirs];result.push(line)
+if(across)line.splice(4,0,slides.photos,slides.batches.size)
+else line.dirs=[...slides.dirs]
+result.push(line)
 }
 return result}
 function phaseLabels(line,j,source){
@@ -545,7 +594,7 @@ else if(j===4&&r[j].endsWith('%'))cell.style.background='linear-gradient(to righ
 $('phaseCSV').onclick=()=>download('phase')
 async function runBatch(){
 $('overview').replaceChildren();$('phaseCSV').disabled=true;
-busy=true;$('groups').inert=true;$('csv').disabled=$('exportGroups').disabled=true;let controls=[...document.querySelectorAll('header,section,#jump,details,#csv,#exportGroups')]
+busy=true;$('groups').inert=true;$('csv').disabled=$('exportGroups').disabled=$('sessionExcel').disabled=true;let controls=[...document.querySelectorAll('header,section,#jump,details,#csv,#exportGroups,#reportPanel')]
 controls.forEach(x=>x.inert=true)
 $('progress').max=list.length;$('progress').value=0
 let pending=[],done=0
@@ -556,7 +605,8 @@ if(i+1===list.length||key(list[i+1])!==key(f)){
 rows.push(...pending);renderGroups(pending);pending=[];done++}
 await new Promise(resolve=>setTimeout(resolve,0))}
 overview();$('phaseCSV').disabled=false;$('status').textContent='处理结束 · '+rows.length+' 张照片 / '+done+' 张玻片 · '+grouped().slice(1).filter(r=>r[17]>0).length+' 张已估算覆盖率 · '+rows.filter(r=>r[21]==='失败').length+' 张照片失败'
-}finally{busy=false;$('csv').disabled=$('exportGroups').disabled=false;controls.forEach(x=>x.inert=false);$("groups").inert=false}
+batches.push(rows);showAll=batches.length>1
+}finally{busy=false;$('csv').disabled=$('exportGroups').disabled=false;controls.forEach(x=>x.inert=false);$("groups").inert=false;renderSession()}
 load(0)}
 $('exportGroups').onclick=()=>download(true)
 $('csv').onclick=()=>download(false)
@@ -583,6 +633,344 @@ function download(summary,rows=globalRows()){if(!rows.length)return alert('请�
 let str=csvRows(summary,rows).map(r=>r.map(x=>'"'+String(x).replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
 let prefix=new Set(rows.map(r=>r[20])).size===1?rootName(rows):'多目录'
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',str],{type:'text/csv'}));a.download=prefix.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,100)+'_'+(summary==='phase'?'花期汇总.csv':summary?'柱头汇总.csv':'照片明细.csv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+// One completed import is one batch, even for a repeated folder or slide number.
+const batches=[],excluded=new Set()
+let showAll=false
+function includedBatches(){
+  return batches.map((batch,index)=>({batch,number:index+1})).filter(x=>!excluded.has(x.batch))
+}
+function sessionSummary(selected){
+  function* records(){
+    for(const {batch,number} of selected)for(const row of batch)yield {row,batch,number}
+  }
+  const [header,...lines]=phaseReport(records(),true)
+  const compare=(a,b)=>a.localeCompare(b,'zh-CN',{numeric:true})
+  lines.sort((a,b)=>compare(a[0],b[0])||rank(a[1])-rank(b[1])||compare(a[1],b[1]))
+  return [header,...lines]
+}
+function sessionSheets(){
+  const selected=includedBatches()
+  function combine(flag){
+    const out=[['批次序号','批次名称',...csvRows(flag,[])[0]]]
+    for(const {batch,number} of selected){
+      const title=rootName(batch),table=csvRows(flag,batch)
+      for(let i=1;i<table.length;i++)out.push([number,title,...table[i]])
+    }
+    return out
+  }
+  return [
+    {name:'品种花期总表',rows:sessionSummary(selected)},
+    {name:'分批花期汇总',rows:combine('phase')},
+    {name:'全部玻片',rows:combine(true)},
+    {name:'照片明细',rows:combine(false)}
+  ]
+}
+function addArchivedBatch(batch,refresh=true){
+  if(!batch.length||batches.includes(batch))return
+  batches.push(batch)
+  showAll=true
+  if(refresh)renderSession()
+}
+function includeBatch(index,included){
+  if(busy||!batches[index])return
+  if(included)excluded.delete(batches[index])
+  else excluded.add(batches[index])
+  showAll=true
+  renderSession()
+}
+function archiveList(){
+  const duplicates=new Map(),list=$('archives')
+  list.replaceChildren()
+  const signature=batch=>JSON.stringify([batch[0][20],batch.length])
+  for(const batch of batches){
+    const key=signature(batch)
+    duplicates.set(key,(duplicates.get(key)||0)+1)
+  }
+  const repeated=[...duplicates.values()].filter(n=>n>1).length
+  $('duplicateNote').textContent=repeated?repeated+' 组同名且照片数相同，可能重复':''
+  $('selectAll').hidden=!excluded.size
+  $('history').hidden=!batches.length
+  for(let index=batches.length-1;index>=0;index--){
+    const batch=batches[index],line=document.createElement('div'),label=document.createElement('label')
+    line.className='bar batchRow'
+    const box=document.createElement('input')
+    box.type='checkbox';box.checked=!excluded.has(batch)
+    box.onchange=()=>includeBatch(index,box.checked)
+    label.append(box,'第 '+(index+1)+' 批 · '+rootName(batch)+' · '+batch.length+' 张照片'+(batch===rows?'（当前）':''))
+    if(duplicates.get(signature(batch))>1){
+      const warning=document.createElement('b');warning.textContent='　可能重复';label.append(warning)
+    }
+    line.append(label)
+    if(batch!==rows){
+      const links=document.createElement('div');links.className='exportLinks'
+      for(const [flag,text] of [['phase','花期汇总'],[false,'明细'],[true,'玻片汇总']]){
+        const button=document.createElement('button');button.textContent=text
+        button.onclick=()=>download(flag,batch);links.append(button)
+      }
+      line.append(links)
+    }
+    list.append(line)
+  }
+}
+function renderSession(){
+  const selected=includedBatches(),count=selected.length,total=batches.length
+  const [header,...lines]=sessionSummary(selected)
+  const varieties=new Set(lines.map(r=>r[0])).size
+  const slides=lines.reduce((sum,r)=>sum+r[3],0),photos=lines.reduce((sum,r)=>sum+r[4],0)
+  const table=$('allOverview');table.replaceChildren()
+  if(count)[header,...lines].forEach((line,i)=>{
+    const tr=table.insertRow()
+    line.slice(0,-1).forEach((value,j)=>{
+      const cell=tr.insertCell();cell.textContent=value
+      if(i&&j===2&&value==='较强')cell.className='strongResult'
+      if(i&&j===6&&value.endsWith('%'))cell.style.background='linear-gradient(to right,#d6eee4 '+value+',transparent '+value+')'
+    })
+  })
+  const current=batches.includes(rows)
+  $('currentTab').disabled=!current
+  $('allTab').disabled=!total
+  $('allTab').textContent='全部批次'+(total?'（'+total+'）':'')
+  $('allTab').setAttribute('aria-pressed',String(showAll))
+  $('currentTab').setAttribute('aria-pressed',String(!showAll))
+  $('currentView').hidden=showAll||!current
+  $('phaseCSV').hidden=showAll
+  $('allView').hidden=!showAll||!count
+  $('sessionExcel').disabled=busy||!count
+  $('sessionExcel').textContent=excluded.size?'导出所选汇总 Excel':'导出全部汇总 Excel'
+  $('selectionCount').textContent='（已纳入 '+count+' / '+total+' 批）'
+  $('sessionStats').textContent=showAll?(count?'已汇总 '+count+' 批 · '+varieties+' 个品种 · '+slides+' 张玻片 · '+photos+' 张照片'+(excluded.size?' · 已排除 '+excluded.size+' 批':''):'未选择批次，请在下方批次清单中勾选。'):''
+  $('reportHelp').textContent=total?(showAll?'相同品种、花期按显示名称合并。各批次同号玻片分开计数。':'点击铅笔可改名。')+'每张玻片计一次，超过半数才列为主导档。未检出覆盖不等于无可授性。':'连续导入多个文件夹后，可按品种和花期查看总表，一次导出所有批次。'
+  archiveList()
+}
+$('allTab').onclick=()=>{showAll=true;renderSession()}
+$('currentTab').onclick=()=>{showAll=false;renderSession()}
+$('selectAll').onclick=()=>{excluded.clear();showAll=true;renderSession()}
+$('sessionExcel').onclick=()=>{
+  if(busy||!includedBatches().length)return
+  try{
+    const a=document.createElement('a'),title=titleOf('page',defaultPage)
+    a.download=title.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,90)+'_'+(excluded.size?'所选':'全部')+'批次汇总.xlsx'
+    a.href=URL.createObjectURL(makeWorkbook(sessionSheets()))
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  }catch(error){$('csvNotice').textContent='导出失败，'+error.message}
+}
+$('csvImport').onchange=async e=>{
+  const input=e.target,files=Array.from(input.files)
+  input.value=''
+  if(!files.length||busy||editor.open)return
+  busy=true
+  input.disabled=$('sessionExcel').disabled=true
+  const controls=document.querySelectorAll('header,#reportPanel,#groups,#preview')
+  controls.forEach(n=>n.inert=true)
+  let errors=[],added=0
+  try{
+    for(const file of files){
+      try{
+        const batch=restoreBatchCSV(await file.text())
+        addArchivedBatch(batch,false);added++
+      }catch(error){errors.push(file.name+'（'+error.message+'）')}
+    }
+    $('csvNotice').textContent=errors.length?'已合并 '+added+' 批，未导入 '+errors.length+' 份文件。'+errors.join('、'):''
+    if(!rows.length&&batches.length){
+      $('status').textContent='已载入明细 · '+batches.length+' 批'
+      $('blank').textContent='已合并的明细可在上方查看和导出。导入照片或文件夹后，此处显示最新一批的照片。'
+    }
+  }finally{
+    busy=input.disabled=false
+    controls.forEach(n=>n.inert=false)
+    renderSession()
+  }
+}
+function restoreBatchCSV(text){
+  const fail=message=>{throw new Error(message)}
+  if(typeof text!=='string'||!text.trim())fail('明细文件为空')
+  text=text.replace(/^\uFEFF/,'')
+  if(text.includes('\0'))fail('请导入 UTF-8 编码的照片明细 CSV')
+  const fields=['照片','品种','花期','柱头编号','备注','显色','气泡','杜文四级','覆盖参考（软件映射）','显色候选占比%','疑似气泡数','选区x/y/宽/高','画布尺寸','轻微%','明显%','少量上限','大量下限','图像模式','来源目录','相对路径','导入根目录','处理状态','可见段覆盖比例(0至1)']
+  const source=[],titles=source.titles=new Map(),seen=new Map()
+  let header,indexes,line=0
+  const invalid=message=>fail('明细第 '+line+' 条记录（含表头）'+message)
+  function read(cells){
+    line++
+    if(!header){
+      header=new Map(cells.map((name,i)=>[name.trim(),i]))
+      if(header.size!==cells.length||header.has(''))fail('明细表头重复或缺失')
+      indexes=fields.map(name=>header.get(name))
+      if(indexes.includes(undefined))fail('请导入本工具导出的单批次照片明细 CSV，花期汇总和玻片汇总无法还原照片记录')
+      return
+    }
+    if(cells.length!==header.size)invalid('列数与表头不符')
+    const get=name=>cells[header.get(name)]
+    const r=indexes.map(i=>cells[i]),dir=r[18],meta=dirInfo(dir)
+    if(!r[0].trim()||!r[3].trim()||r[19]!==[dir,r[0]].filter(Boolean).join('/')||r[20]!==meta.batch)invalid('照片名、编号或路径有误')
+    if(r[7]==='未定级')r[7]='无法判定'
+    if(/^[-–−]\s*无可授性$/.test(r[7]))r[7]='–　无可授性'
+    if(!['++++　很强','+++　较强','++　较弱','–　无可授性','无法判定'].includes(r[7]))invalid('杜文四级格式有误')
+    function number(i,min,max,integer=false){
+      const n=Number(r[i])
+      if(!/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(r[i])||!Number.isFinite(n)||n<min||n>max||(integer&&!Number.isSafeInteger(n)))invalid('“'+fields[i]+'”数值有误')
+      return n
+    }
+    // 空值表示未定位，不能以 0 参与中位数计算。
+    if(r[22]!=='')r[22]=number(22,0,1)
+    if(r[21]==='自动'){
+      r[10]=number(10,0,Number.MAX_SAFE_INTEGER,true)
+      number(9,0,100)
+      if(number(13,.01,100)>=number(14,.01,100)||number(15,1,Number.MAX_SAFE_INTEGER,true)>=number(16,2,Number.MAX_SAFE_INTEGER,true))invalid('阈值顺序有误')
+    }else if(r[21]==='失败'){
+      if(r[7]!=='无法判定'||r[22]!==''||r.slice(9,18).some(Boolean))invalid('处理失败的记录含有测量结果')
+    }else invalid('处理状态有误')
+    function title(key,original,shown){
+      if(shown===undefined)return
+      if(seen.has(key)&&seen.get(key)!==shown)invalid('同一标题有不同名称，请导入单批次明细')
+      seen.set(key,shown)
+      if(shown&&shown!==original)titles.set(key,shown)
+    }
+    const display=get('显示目录')
+    if(display!==undefined){
+      const parts=dir?dir.split('/'):[],labels=display.split('/')
+      if(!dir)title('dir:','单张导入',display)
+      else if(parts.length===labels.length)parts.forEach((name,i)=>title('dir:'+parts.slice(0,i+1).join('/'),name,labels[i]))
+    }
+    for(const [i,key,name] of [[1,meta.varietyKey,'原始品种'],[2,meta.phaseKey,'原始花期']]){
+      if(!header.has(name))continue
+      const original=get(name)
+      // 带日期的目录名可能与提取出的品种名不同。
+      if(original!==r[i])title(key,original,r[i])
+      r[i]=original
+    }
+    title('page',defaultPage,get('页面标题'))
+    title(slideKey(dir,r[3]),slideName(r[3]),get('玻片标题'))
+    source.push(r)
+  }
+  // 保留引号内的换行、逗号和双引号，撤销本工具导出时添加的公式保护前缀。
+  const field=/"((?:[^"]|"")*)"|([^",\r\n]*)/y
+  let i=0,cells=[]
+  while(i<text.length){
+    if(!cells.length&&/[\r\n]/.test(text[i])){i++;continue}
+    field.lastIndex=i
+    const m=field.exec(text)
+    i=field.lastIndex
+    const value=m[1]===undefined?m[2]:m[1].replace(/""/g,'"')
+    cells.push(value.replace(/^'(?=\s*[=+@-])/,''))
+    if(text[i]===','){if(++i<text.length)continue;cells.push('')}
+    if(i<text.length&&!/[\r\n]/.test(text[i]))fail('明细第 '+(line+1)+' 条记录引号或分隔符有误')
+    read(cells)
+    cells=[]
+    i++
+  }
+  if(!source.length)fail('未找到照片明细记录')
+  return source
+}
+
+// Standalone XLSX writer. Values remain numbers or literal text, never formulas.
+function makeWorkbook(sheets){
+  const office='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+  const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const pkg='http://schemas.openxmlformats.org/package/2006'
+  const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.'
+  const enc=new TextEncoder(),parts=[],directory=[]
+  const crcTable=Uint32Array.from({length:256},(_,n)=>{
+    for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0)
+    return n
+  })
+  const le16=n=>[n&255,n>>>8&255],le32=n=>[...le16(n),...le16(n>>>16)]
+  let offset=0,dirLength=0
+  // ZIP store, with one local header and one directory entry per XML part.
+  function add(path,xml){
+    const name=enc.encode(path),bytes=enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+xml)
+    let crc=-1
+    for(let b of bytes)crc=crcTable[(crc^b)&255]^(crc>>>8)
+    const size=le32(bytes.length)
+    const common=[20,0,0,8,0,0,0,0,33,0,...le32(~crc),...size,...size,...le16(name.length),0,0]
+    const head=new Uint8Array([80,75,3,4,...common,...name])
+    const entry=new Uint8Array([80,75,1,2,20,0,...common,0,0,0,0,0,0,0,0,0,0,...le32(offset),...name])
+    parts.push(head,bytes)
+    directory.push(entry)
+    offset+=head.length+bytes.length
+    dirLength+=entry.length
+    if(offset+dirLength>0xffffffff)throw Error('Excel 文件过大，请分批导出。')
+  }
+  function escapeXML(value){
+    return String(value??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'')
+      .replace(/_x([a-f\d]{4})_/gi,'_x005F_x$1_').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/\r/g,'&#13;')
+  }
+  function letter(n){
+    let s=''
+    while(n){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}
+    return s
+  }
+  function worksheet(rows){
+    const n=rows[0].length
+    if(rows.length>1048576||n>16384)throw Error('超过单张工作表的容量，请分批导出。')
+    const ref='A1:'+letter(n)+rows.length
+    const cols=rows[0].map((_,i)=>letter(i+1))
+    const widths=rows[0].map((_,i)=>{
+      let width=11
+      for(let r=0;r<Math.min(200,rows.length)&&width<48;r++){
+        const str=String(rows[r][i]??'').slice(0,50)
+        width=Math.max(width,str.replace(/[^\x00-\x7f]/g,'xx').length+(r?3:6))
+      }
+      return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+Math.min(48,width)+'" customWidth="1"/>'
+    })
+    const results=rows[0].map(h=>/可授性参考|覆盖参考|四级初判|反应强度|可授性等级/.test(h))
+    const body=rows.map((row,i)=>{
+      const cells=row.map((value,j)=>{
+        let style=i?(i%2?0:2):1
+        if(i&&results[j]){
+          if(/^(较强|很强|强|高覆盖|\+{3,})/.test(value))style=3
+          else if(/^(较弱|弱|\+{2})/.test(value))style=4
+        }
+        const c='<c r="'+cols[j]+(i+1)+'" s="'+style+'"'
+        if(value==null||value==='')return c+'/>'
+        if(Number.isFinite(value))return c+'><v>'+value+'</v></c>'
+        if(String(value).length>32767)throw Error('有单元格超过 Excel 的文字上限，请分批导出。')
+        return c+' t="inlineStr"><is><t xml:space="preserve">'+escapeXML(value)+'</t></is></c>'
+      })
+      return '<row r="'+(i+1)+'" ht="'+(i?22:30)+'" customHeight="1">'+cells.join('')+'</row>'
+    })
+    return '<worksheet xmlns="'+main+'"><dimension ref="'+ref+'"/>'+
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'+
+      '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>'+
+      '<sheetFormatPr defaultRowHeight="22"/><cols>'+widths.join('')+'</cols><sheetData>'+body.join('')+'</sheetData>'+
+      '<autoFilter ref="'+ref+'"/></worksheet>'
+  }
+  const colors=['213E37','FFFFFF','12634D','8C4B15']
+  const fills=['145C50','F2F7F5','D8F2E6','FFF0DA']
+  const fontXML=colors.map((c,i)=>'<font>'+(i?'<b/>':'')+'<sz val="11"/><color rgb="FF'+c+'"/><name val="Microsoft YaHei"/></font>').join('')
+  const fillXML=fills.map(c=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+c+'"/><bgColor indexed="64"/></patternFill></fill>').join('')
+  const formatXML=[[0,0],[1,2],[0,3],[2,4],[3,5]].map(([font,fill])=>
+    '<xf numFmtId="0" fontId="'+font+'" fillId="'+fill+'" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">'+
+    '<alignment vertical="center"'+(font?' horizontal="center"':'')+'/></xf>').join('')
+  add('xl/styles.xml','<styleSheet xmlns="'+main+'"><fonts count="4">'+fontXML+'</fonts>'+
+    '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fillXML+'</fills>'+
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'+
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+    '<cellXfs count="5">'+formatXML+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>')
+  const relationship=(id,type,path)=>'<Relationship Id="rId'+id+'" Type="'+office+'/'+type+'" Target="'+path+'"/>'
+  const rels=value=>'<Relationships xmlns="'+pkg+'/relationships">'+value+'</Relationships>'
+  const override=(path,type)=>'<Override PartName="/xl/'+path+'" ContentType="'+mime+type+'+xml"/>'
+  let types=override('workbook.xml','sheet.main')+override('styles.xml','styles')
+  let links=relationship(sheets.length+1,'styles','styles.xml'),tabs=''
+  sheets.forEach(({name,rows},i)=>{
+    const id=i+1,path='worksheets/sheet'+id+'.xml'
+    tabs+='<sheet name="'+escapeXML(name)+'" sheetId="'+id+'" r:id="rId'+id+'"/>'
+    links+=relationship(id,'worksheet',path)
+    types+=override(path,'worksheet')
+    add('xl/'+path,worksheet(rows))
+  })
+  add('[Content_Types].xml','<Types xmlns="'+pkg+'/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+types+'</Types>')
+  add('_rels/.rels',rels(relationship(1,'officeDocument','xl/workbook.xml')))
+  add('xl/workbook.xml','<workbook xmlns="'+main+'" xmlns:r="'+office+'"><bookViews><workbookView/></bookViews><sheets>'+tabs+'</sheets></workbook>')
+  add('xl/_rels/workbook.xml.rels',rels(links))
+  const count=le16(directory.length)
+  const end=new Uint8Array([80,75,5,6,0,0,0,0,...count,...count,...le32(dirLength),...le32(offset),0,0])
+  return new Blob([...parts,...directory,end],{type:mime+'sheet'})
+}
+
 </script></main></html>
 
 
