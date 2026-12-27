@@ -47,9 +47,48 @@ h1 small{white-space:nowrap;vertical-align:middle}
 .exportLinks button,#selectAll{font-size:13px;padding:4px 9px}
 .reportTools{margin-top:8px;gap:4px 12px}
 #reportPanel [hidden]{display:none}
+header label.btn{background:white;color:#146653}
+header .primary{font-weight:600}
+#importTip{display:block;margin-top:12px}
+#pickDialog{width:min(610px,calc(100% - 24px));max-height:90vh;max-height:90dvh;padding:22px;color:inherit;border:1px solid #d5e4db;border-radius:18px;box-shadow:0 12px 50px #0c372528}
+#pickDialog[open]{display:flex;flex-direction:column;gap:12px}
+#pickDialog::backdrop{background:#0b322c52}
+#pickDialog h2{font-size:20px;margin:0}
+#folderSearch{width:100%;font-size:16px}
+#folderList{overflow:auto;min-height:64px;max-height:49vh;overscroll-behavior:contain;border:1px solid #dbe7de;border-radius:10px}
+#pickDialog label{display:flex;align-items:center;gap:10px;cursor:pointer}
+#folderList label{padding:10px 12px;line-height:1.5;overflow-wrap:anywhere}
+#folderList label+label{border-top:1px solid #e6ede8}
+#folderList label:has(:checked){background:#eaf5ef;color:#12523e}
+#folderList label:hover{background:#f2f7f3}
+#pickDialog input[type=checkbox]{accent-color:#146653;width:17px;height:17px;margin:0;flex:none}
+#folderList small{white-space:nowrap;margin-left:auto}
+#folderList p{padding:0 14px}
+#folderLocation{overflow-wrap:anywhere}
+#folderChoiceActions{justify-content:flex-end}
+#folderChoiceActions button{min-width:84px}
+#importWarnings{color:#8b2656;overflow-wrap:anywhere;display:block}
+#importWarnings:empty{display:none}
+#batchSwitch{width:100%;margin:14px 0 0}
+#dragHint{position:fixed;inset:14px;z-index:20;border:3px dashed #24826c;background:#eff9f3f5;border-radius:20px;pointer-events:none;place-items:center;font-size:20px;font-weight:600;text-align:center}
+#dragHint:not([hidden]){display:grid}
+@media(max-width:550px){header{gap:7px}header button.primary,header label.btn{flex:auto;font-size:14px;padding:9px 5px;text-align:center}#pickDialog{padding:15px}#folderList label{font-size:14px}}
 @media(max-width:610px){.reportButtons{width:100%}.reportButtons button{flex:auto;font-size:14px}.reportTable td{padding:8px}.batchRow{gap:5px}}
 </style>
-<main><header><div><b>✿　花卉繁育研究</b><h1><span id=pageTitle></span> <small>全部批次汇总版</small></h1></div><label class=btn>导入照片<input hidden type=file accept="image/*" multiple id=files></label><label class=btn>＋ 导入文件夹<input hidden type=file multiple webkitdirectory id=folder></label></header>
+<main><header><div><b>✿　花卉繁育研究</b><h1><span id=pageTitle></span> <small>全部批次汇总版</small></h1></div>
+<label class=btn>导入照片<input hidden type=file accept="image/*" multiple id=files></label>
+<label class=btn>导入文件夹<input hidden type=file multiple webkitdirectory id=folder></label>
+<button class=primary id=multiPick title="选择上一级目录，再勾选同级文件夹">＋ 多选文件夹</button>
+<input type=file hidden multiple webkitdirectory id=parentPicker></header>
+<small id=importTip>多选时，先选上一级目录，再勾选文件夹。也可从资源管理器一次拖入多个文件夹，每个文件夹单独一批。</small>
+<div id=dragHint hidden>松开即可导入<br>每个文件夹将单独分析</div>
+<dialog id=pickDialog aria-labelledby=folderHeading aria-describedby=folderLocation>
+<div><h2 id=folderHeading>选择要分析的文件夹</h2><small id=folderLocation></small></div>
+<input type=search id=folderSearch placeholder="筛选文件夹，例如「柱头」" aria-label="筛选文件夹" autofocus>
+<div class=bar><label><input type=checkbox id=toggleFolders>全选当前列表</label><small aria-live=polite id=choiceCount></small></div>
+<div id=folderList></div>
+<div class=bar id=folderChoiceActions><button id=cancelFolders>取消</button><button class=primary id=importSelected disabled>导入并分析</button></div>
+</dialog>
 <dialog id=titleEditor aria-labelledby=editHeading aria-describedby=editHint>
 <form id=titleForm>
 <h2 id=editHeading>编辑标题</h2>
@@ -58,7 +97,7 @@ h1 small{white-space:nowrap;vertical-align:middle}
 <div class=bar><button type=button id=originalTitle>恢复原名</button><button type=button id=cancelEdit>取消</button><button type=submit id=saveTitle class=primary>保存</button></div>
 </form>
 </dialog>
-<article style="margin:24px 0 14px"><div class=bar><strong id=batch>本地自动分析</strong><span id=status>等待导入</span></div><progress id=progress value=0 max=1></progress></article>
+<article style="margin:16px 0 14px"><div class=bar><strong id=batch>本地自动分析</strong><span id=status>等待导入</span></div><progress id=progress value=0 max=1></progress><small id=importWarnings role=status></small></article>
 <article id=reportPanel>
 <div class=bar><h3>各花期可授性参考</h3>
 <div class=tabs role=group aria-label="查看范围"><button id=currentTab aria-pressed=true>当前批次</button><button id=allTab aria-pressed=false disabled>全部批次</button></div>
@@ -74,6 +113,7 @@ h1 small{white-space:nowrap;vertical-align:middle}
 <div id=archives></div></details>
 </article>
 <article><div class=bar><h3>当前批次 · 按文件夹查看</h3><div id=fold hidden><button id=unfoldAll>全部展开</button> <button id=foldAll>收起子目录</button></div><div><button disabled id=csv>导出明细</button> <button disabled id=exportGroups>导出玻片汇总</button></div></div>
+<select id=batchSwitch aria-label="切换查看已导入的照片批次" hidden></select>
 <p id=blank>选择品种文件夹，按原目录展开各花期和玻片。<br>例如 1-1、1-2、1-3 全部分析完成后，生成一条 1 号玻片结果。</p>
 <style>
 .slideCard{margin:18px 0;padding:18px;background:#f7faf7;border:1px solid #dce8df;border-radius:14px}
@@ -384,22 +424,36 @@ return m.dir?displayDir(m.dir)+'/'+file.name:file.name
 }
 function slide(f){return f.name.match(/^(\d+)(?=[-_.－])/ )?.[1]||f.name}
 function key(f){return JSON.stringify([info(f).dir,slide(f)])}
-function ingest(files){
-if(busy||editor.open)return
-if(params.some(e=>!e.value||!e.validity.valid)||+params[0].value>=+params[1].value||+params[2].value>=+params[3].value)return $('status').textContent='分析参数无效'
-let next=[...files].filter(x=>/\.(jpg|jpeg|png|webp|bmp|gif|avif)$/i.test(x.name))
-if(!next.length)return $('status').textContent='未找到支持的图片'
-for(const row of rows)delete row.thumb
-$('csvNotice').textContent=''
-const page=rows.titles.get('page')
-$('blank').hidden=true;$('preview').open=false;rows=[];rows.titles=new Map(page?[['page',page]]:[]);overrides.clear();renderGroups();$("log").tBodies[0].textContent="";list=next.sort(compareFiles)
+const photoBatches=new WeakMap()
+function isPhotoName(name){return /\.(jpg|jpeg|png|webp|bmp|gif|avif)$/i.test(name)}
+function ingest(files){return runFolders([{name:'',files:Array.from(files)}])}
+function showBatch(source,photos,skipped){
+rows=source;list=photos
+document.title=rows.titles.get('page')||'三角梅 · 柱头可授性'
+for(const node of $('pageTitle').querySelectorAll('[data-key]'))updateLabel(node)
+$('blank').hidden=true;$('preview').open=false;overrides.clear();renderGroups();$("log").tBodies[0].textContent=""
 defaults.clear()
-$('jump').replaceChildren(...list.map((x,i)=>new Option(info(x).path,i)))
+$('jump').replaceChildren(...list.map((x,i)=>new Option(displayFile(x),i)))
 let meta=info(list[0]);$('batch').replaceChildren()
 addLabel($('batch'),meta.batchKey,meta.batch,'批次名称')
-$('batch').append(' · '+new Set(list.map(x=>info(x).dir)).size+' 个目录 · '+list.length+' 张照片 · 跳过 '+(files.length-list.length)+' 个文件')
-runBatch()
+$('batch').append(' · '+new Set(list.map(x=>info(x).dir)).size+' 个目录 · '+list.length+' 张照片'+(skipped?' · 跳过 '+skipped+' 个文件':''))
 }
+function switchBatch(index){
+  const source=batches[index],saved=photoBatches.get(source)
+  if(busy||!saved||source===rows)return
+  showBatch(source,saved.files,saved.skipped)
+  let from=0
+  for(let i=1;i<=list.length;i++){
+    if(i===list.length||key(list[i-1])!==key(list[i])){
+      renderGroups(rows.slice(from,i),from);from=i
+    }
+  }
+  overview();showAll=false;renderSession()
+  $('progress').max=$('progress').value=rows.length
+  $('status').textContent='正在查看第 '+(index+1)+' 批 · '+grouped().slice(1).length+' 张玻片'
+  load(0)
+}
+$('batchSwitch').onchange=()=>switchBatch(Number($('batchSwitch').value))
 $('jump').onchange=e=>load(+e.target.value)
 async function load(i){if(!list.length)return
 pos=(i+list.length)%list.length;let file=list[pos],id=++token
@@ -421,7 +475,7 @@ function ready(im){if(id!==token)return
 img=im;let s=Math.min(1,1800/Math.max(im.width,im.height));v.width=Math.round(im.width*s);v.height=Math.round(im.height*s);v.hidden=false;$('empty').hidden=true;$('reset').onclick()}
 try{
 if(file.canvas)ready(file.canvas)
-else{let im=new Image(),url=URL.createObjectURL(file)
+else{let im=new Image(),url=URL.createObjectURL(file.file||file)
 try{im.src=url;await im.decode();if(id!==token)return;ready(im)}finally{URL.revokeObjectURL(url)}}
 if(!busy)restore()
 }catch(err){if(id===token){data=null;$('result').textContent='读取或分析失败，请复核'}}}
@@ -429,8 +483,274 @@ $('reset').onclick=()=>{box=[0,0,v.width,v.height];analyze()}
 $('marks').onchange=()=>paint()
 params.forEach(e=>e.onchange=analyze)
 $('prev').onclick=()=>load(pos-1);$('next').onclick=()=>load(pos+1)
-for(let input of [$('files'),$('folder')])input.onchange=e=>{ingest(input.files);input.value=''}
-document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length){ingest(e.dataTransfer.files)}}
+for(let input of [$('files'),$('folder')])input.onchange=()=>{
+  const files=Array.from(input.files);input.value=''
+  if(!files.length)return
+  if(input===$('folder')){
+    const roots=new Map()
+    for(const f of files){
+      const name=(f.webkitRelativePath||'').split('/')[0]
+      if(!roots.has(name))roots.set(name,{name,files:[]})
+      roots.get(name).files.push(f)
+    }
+    if(roots.size>1)return runFolders([...roots.values()])
+  }
+  return ingest(files)
+}
+// Keep the original File intact. The app groups a selection by its path relative to each batch.
+function photoAtPath(file,path){
+  const photo={file:file.file||file,name:file.name,webkitRelativePath:path}
+  if(file.canvas)photo.canvas=file.canvas
+  return photo
+}
+
+function childrenFromFiles(files){
+  const groups=new Map()
+  for(const file of files){
+    if(!isPhotoName(file.name))continue
+    const parts=(file.webkitRelativePath||'').split('/')
+    if(parts.length<3)continue
+    const name=parts[1]
+    if(!groups.has(name))groups.set(name,{name,files:[]})
+    groups.get(name).files.push(photoAtPath(file,parts.slice(1).join('/')))
+  }
+  return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}))
+}
+
+async function droppedFolders(dataTransfer){
+  const folders=[],loose=[],errors=[]
+  // The data transfer store stops exposing entries when the drop handler returns.
+  // Capture every handle and any fallback Files before awaiting a directory read.
+  const files=Array.from(dataTransfer.files||[])
+  const items=Array.from(dataTransfer.items||[]).filter(item=>!item.kind||item.kind==='file')
+  const entries=items.length?items.map((item,i)=>{
+    try{
+      const entry=item.getAsEntry?.()||item.webkitGetAsEntry?.()
+      if(entry)return {entry}
+    }catch{}
+    try{return {file:item.getAsFile?.()||files[i]}}catch{return {file:files[i]}}
+  }):files.map(file=>({file}))
+
+  async function readPhoto(entry,path){
+    try{
+      const file=await new Promise((resolve,reject)=>entry.file(resolve,reject))
+      if(file)return file
+    }catch{}
+    errors.push(path+'（照片读取失败）')
+  }
+  async function walk(directory,path,photos){
+    try{
+      const reader=directory.createReader()
+      for(;;){
+        // Chromium may return only 100 entries at a time. Only an empty page is final.
+        const page=await new Promise((resolve,reject)=>reader.readEntries(resolve,reject))
+        if(!page.length)break
+        const images=page.filter(entry=>entry.isFile&&isPhotoName(entry.name))
+        for(let i=0;i<images.length;i+=20){
+          const group=images.slice(i,i+20)
+          const loaded=await Promise.all(group.map(entry=>readPhoto(entry,path+'/'+entry.name)))
+          for(const file of loaded)if(file)photos.push(photoAtPath(file,path+'/'+file.name))
+        }
+        for(const child of page)if(child.isDirectory)await walk(child,path+'/'+child.name,photos)
+      }
+    }catch{errors.push(path+'（文件夹读取失败）')}
+  }
+  for(const {entry,file} of entries){
+    if(entry?.isDirectory){
+      const folder={name:entry.name,files:[]}
+      await walk(entry,folder.name,folder.files)
+      folders.push(folder)
+    }else if(entry?.isFile){
+      if(!isPhotoName(entry.name))continue
+      const photo=await readPhoto(entry,entry.name)
+      if(photo)loose.push(photo)
+    }else if(file){
+      if(isPhotoName(file.name))loose.push(file)
+    }else errors.push('无法读取拖入项，请改用文件夹选择器')
+  }
+  return {folders,loose,errors}
+}
+
+function importLocked(){
+  return busy||editor.open||$('pickDialog').open
+}
+function importLock(active){
+  busy=active
+  document.querySelectorAll('header,#groups,#batchSwitch,#preview,#reportPanel,details,#fold').forEach(n=>n.inert=active)
+  $('csv').disabled=$('exportGroups').disabled=active||!rows.length
+  $('sessionExcel').disabled=active||!includedBatches().length
+}
+function showImportWarnings(errors){
+  $('importWarnings').textContent=errors.length?'未全部导入 · '+errors.slice(0,3).join('、')+(errors.length>3?' 等 '+errors.length+' 项':''):''
+}
+
+// A handle from the directory picker is traversed only after the user selects that child.
+async function photosInFolder(handle,errors){
+  const photos=[]
+  async function visit(dir,path){
+    try{
+      for await(const child of dir.values()){
+        const next=path+'/'+child.name
+        if(child.kind==='directory')await visit(child,next)
+        else if(isPhotoName(child.name)){
+          try{photos.push(photoAtPath(await child.getFile(),next))}
+          catch{errors.push(next+'（读取失败）')}
+        }
+      }
+    }catch{errors.push(path+'（无法读取目录）')}
+  }
+  await visit(handle,handle.name)
+  return photos
+}
+async function runFolders(folders,errors=[]){
+  if(importLocked()||!folders.length)return
+  if(params.some(e=>!e.value||!e.validity.valid)||+params[0].value>=+params[1].value||+params[2].value>=+params[3].value){
+    $('status').textContent='分析参数无效';return
+  }
+  const page=rows.titles.get('page'),initial=batches.length
+  let total=0,failed=0
+  importLock(true)
+  $('csvNotice').textContent='';showImportWarnings([])
+  try{
+    for(const [i,folder] of folders.entries()){
+      const prefix=folders.length>1?'文件夹 '+(i+1)+' / '+folders.length+' · ':''
+      $('status').textContent=prefix+'正在读取 '+folder.name
+      const files=folder.handle?await photosInFolder(folder.handle,errors):folder.files
+      const photos=files.filter(f=>isPhotoName(f.name)).sort(compareFiles)
+      if(!photos.length){
+        if(folder.name)errors.push(folder.name+'（没有可用照片）')
+        continue
+      }
+      const source=[],skipped=files.length-photos.length
+      source.titles=new Map(page?[['page',page]]:[])
+      showBatch(source,photos,skipped)
+      await runBatch(prefix)
+      photoBatches.set(source,{files:photos,skipped})
+      total+=source.length
+      failed+=source.filter(r=>r[21]==='失败').length
+    }
+    const added=batches.length-initial
+    if(!added)$('status').textContent='未找到支持的图片，已保留原有结果'
+    else if(folders.length>1)$('status').textContent='本次完成 '+added+' 批 · '+total+' 张照片'+(failed?' · '+failed+' 张读取失败':'')
+  }catch{
+    $('status').textContent='处理意外中断，已完成的批次仍可导出'
+  }finally{
+    importLock(false);showImportWarnings(errors);renderSession()
+    if(batches.length>initial&&batches.includes(rows))load(0)
+  }
+}
+
+const picker=$('pickDialog'),filterFolders=$('folderSearch'),toggle=$('toggleFolders')
+let folderChoices=[]
+function currentChoices(){
+  const search=filterFolders.value.trim().toLowerCase()
+  return folderChoices.filter(c=>c.folder.name.toLowerCase().includes(search))
+}
+function choiceStatus(){
+  const visible=currentChoices(),selected=visible.filter(c=>c.box.checked).length
+  const count=folderChoices.filter(c=>c.box.checked).length
+  toggle.disabled=!visible.length
+  toggle.checked=!!visible.length&&selected===visible.length
+  toggle.indeterminate=selected>0&&selected<visible.length
+  $('choiceCount').textContent='当前 '+visible.length+' 项 · 共选 '+count+' 项'+(count>selected?'（含隐藏 '+(count-selected)+' 项）':'')
+  $('importSelected').disabled=!count
+  $('importSelected').textContent=count?'导入并分析 '+count+' 批':'导入并分析'
+}
+function filterChoices(){
+  const list=$('folderList'),visible=currentChoices()
+  list.replaceChildren(...visible.map(c=>c.label))
+  if(!visible.length){
+    const empty=document.createElement('p');empty.textContent='没有匹配的文件夹';list.append(empty)
+  }
+  choiceStatus()
+}
+function chooseFolders(folders,parent=''){
+  if(importLocked())return
+  if(!folders.length){
+    $('importWarnings').textContent='没有可选的子文件夹。请选择这些文件夹的上一级目录，或直接拖入文件夹。'
+    return
+  }
+  showImportWarnings([])
+  filterFolders.value=''
+  $('folderLocation').textContent=(parent?parent+' · ':'')+'每个选中的文件夹单独一批，自动分析其中各层照片。'
+  folderChoices=[...folders].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true})).map(folder=>{
+    const label=document.createElement('label'),box=document.createElement('input')
+    box.type='checkbox';box.checked=false;box.onchange=choiceStatus
+    label.append(box,folder.name)
+    if(folder.files){
+      const amount=document.createElement('small');amount.textContent=folder.files.length+' 张';label.append(amount)
+    }
+    return {folder,label,box}
+  })
+  filterChoices();picker.showModal()
+}
+filterFolders.oninput=filterChoices
+toggle.onchange=()=>{
+  for(const c of currentChoices())c.box.checked=toggle.checked
+  choiceStatus()
+}
+picker.onclose=()=>{folderChoices=[];$('folderList').replaceChildren()}
+$('cancelFolders').onclick=()=>picker.close()
+$('importSelected').onclick=()=>{
+  const selected=folderChoices.filter(c=>c.box.checked).map(c=>c.folder)
+  if(!selected.length||busy)return
+  picker.close()
+  return runFolders(selected)
+}
+let useParentInput=false
+$('multiPick').onclick=async()=>{
+  if(importLocked())return
+  if(useParentInput||typeof window.showDirectoryPicker!=='function'){
+    $('parentPicker').click();return
+  }
+  const previous=$('status').textContent
+  importLock(true)
+  let root,children=[]
+  try{
+    root=await window.showDirectoryPicker({mode:'read',id:'stigma-batches'})
+    $('status').textContent='正在读取子目录名称'
+    for await(const entry of root.values()){
+      if(entry.kind==='directory')children.push({name:entry.name,handle:entry})
+    }
+  }catch(error){
+    if(error.name!=='AbortError'){
+      useParentInput=true
+      $('importWarnings').textContent='未能读取目录。请再点一次「多选文件夹」使用兼容模式，或从资源管理器拖入。'
+    }
+    return
+  }finally{importLock(false);$('status').textContent=previous}
+  chooseFolders(children,root.name)
+}
+$('parentPicker').onchange=()=>{
+  const input=$('parentPicker'),files=Array.from(input.files)
+  input.value=''
+  if(!files.length||importLocked())return
+  chooseFolders(childrenFromFiles(files),(files[0].webkitRelativePath||'').split('/')[0])
+}
+document.ondragover=e=>{
+  e.preventDefault()
+  if(!importLocked()&&Array.from(e.dataTransfer.types||[]).includes('Files'))$('dragHint').hidden=false
+}
+document.ondragleave=e=>{if(!e.relatedTarget)$('dragHint').hidden=true}
+document.ondragend=()=>{$('dragHint').hidden=true}
+document.ondrop=async e=>{
+  e.preventDefault();$('dragHint').hidden=true
+  if(importLocked())return
+  importLock(true)
+  const previous=$('status').textContent
+  $('status').textContent='正在读取拖入的文件夹'
+  let entries
+  try{entries=await droppedFolders(e.dataTransfer)}
+  catch{$('importWarnings').textContent='无法读取拖入的内容，请用「多选文件夹」选择上一级目录。';return}
+  finally{importLock(false);$('status').textContent=previous}
+  const {folders,loose,errors}=entries
+  if(loose.length)folders.push({name:'单张导入',files:loose})
+  if(!folders.length){
+    $('importWarnings').textContent='未读取到照片。请点「多选文件夹」，选择上一级目录。';return
+  }
+  return runFolders(folders,errors)
+}
+
 function point(e){let r=v.getBoundingClientRect();return [Math.round(v.width*Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))),Math.round(v.height*Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)))]}
 function rect(e){let [x,y]=point(e),[a,b]=start;return [Math.min(a,x),Math.min(b,y),Math.abs(x-a),Math.abs(y-b)]}
 v.onpointerdown=e=>{start=point(e);v.setPointerCapture(e.pointerId)}
@@ -482,10 +802,10 @@ let colors=[...new Set(ok.map(x=>x[5]).filter(x=>x&&x!=='显色不确定'))].joi
 let reason=auto!=='无法判定'?votes+'/'+a.length+' 视野支持':!ok.length?'读取失败':valid.length?'视野冲突':colors==='未分辨'?'显色不清':!max?'气泡不清':'组合不符'
 return [r[1],r[2],r[3],r[18],a.length,a.map(x=>x[0]).join('、'),[...new Set(ok.map(x=>x[17]))].join('、'),colors,auto,reason+(ok.length&&ok.length<a.length?' · 部分失败':''),ok.length?max:'—',!N?'无有效图':!max?'未检出':!median?'零星检出':median<=+ok[0][15]?'少量':median>=+ok[0][16]?'大量':'中等',N?median:'—',a.map(x=>x[21]==='失败'?'失败':x[10]).join(' / '),percent(ratio),band(ratio)+(new Set(fractions.map(band)).size>1?' · 跨档':'')+(len<a.length?' · 定位'+len+'/'+a.length:''),a.map(x=>percent(x[22])).join(' / '),len]
 })]}
-function renderGroups(part){
+function renderGroups(part,startAt){
 let root=$('groups')
 if(!part){root.replaceChildren();folders.clear();$('fold').hidden=true;return}
-let r=grouped(part)[1],startAt=rows.length-part.length
+let r=grouped(part)[1];startAt??=rows.length-part.length
 function el(parent,tag,value,cls){let n=document.createElement(tag);if(cls)n.className=cls;if(value!=null)n.textContent=value;parent.append(n);return n}
 let parent=root,path='',meta=dirInfo(r[3])
 for(let name of r[3]?r[3].split('/'):['单张导入']){
@@ -592,22 +912,19 @@ else if(j===4&&r[j].endsWith('%'))cell.style.background='linear-gradient(to righ
 }
 })}
 $('phaseCSV').onclick=()=>download('phase')
-async function runBatch(){
+async function runBatch(prefix=''){
 $('overview').replaceChildren();$('phaseCSV').disabled=true;
-busy=true;$('groups').inert=true;$('csv').disabled=$('exportGroups').disabled=$('sessionExcel').disabled=true;let controls=[...document.querySelectorAll('header,section,#jump,details,#csv,#exportGroups,#reportPanel')]
-controls.forEach(x=>x.inert=true)
 $('progress').max=list.length;$('progress').value=0
 let pending=[],done=0
-try{for(let i=0;i<list.length;i++){
-let f=list[i];$('status').textContent='正在分析 '+(i+1)+' / '+list.length+'　已完成 '+done+' 张玻片'
+for(let i=0;i<list.length;i++){
+let f=list[i];$('status').textContent=prefix+'正在分析 '+(i+1)+' / '+list.length+'　已完成 '+done+' 张玻片'
 await load(i);pending.push(record());$('progress').value=i+1
 if(i+1===list.length||key(list[i+1])!==key(f)){
 rows.push(...pending);renderGroups(pending);pending=[];done++}
 await new Promise(resolve=>setTimeout(resolve,0))}
 overview();$('phaseCSV').disabled=false;$('status').textContent='处理结束 · '+rows.length+' 张照片 / '+done+' 张玻片 · '+grouped().slice(1).filter(r=>r[17]>0).length+' 张已估算覆盖率 · '+rows.filter(r=>r[21]==='失败').length+' 张照片失败'
 batches.push(rows);showAll=batches.length>1
-}finally{busy=false;$('csv').disabled=$('exportGroups').disabled=false;controls.forEach(x=>x.inert=false);$("groups").inert=false;renderSession()}
-load(0)}
+}
 $('exportGroups').onclick=()=>download(true)
 $('csv').onclick=()=>download(false)
 function globalRows(){return rows}
@@ -728,6 +1045,13 @@ function renderSession(){
     })
   })
   const current=batches.includes(rows)
+  const switcher=$('batchSwitch')
+  switcher.replaceChildren()
+  batches.forEach((batch,i)=>{
+    if(photoBatches.has(batch))switcher.add(new Option('第 '+(i+1)+' 批 · '+rootName(batch)+' · '+batch.length+' 张照片',String(i)))
+  })
+  switcher.hidden=switcher.options.length<2
+  switcher.value=String(batches.indexOf(rows))
   $('currentTab').disabled=!current
   $('allTab').disabled=!total
   $('allTab').textContent='全部批次'+(total?'（'+total+'）':'')
@@ -761,7 +1085,7 @@ $('csvImport').onchange=async e=>{
   if(!files.length||busy||editor.open)return
   busy=true
   input.disabled=$('sessionExcel').disabled=true
-  const controls=document.querySelectorAll('header,#reportPanel,#groups,#preview')
+  const controls=document.querySelectorAll('header,#reportPanel,#groups,#preview,#batchSwitch')
   controls.forEach(n=>n.inert=true)
   let errors=[],added=0
   try{
