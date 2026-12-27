@@ -12,9 +12,17 @@ h1 .titleEdit{gap:9px}h1 .titleEdit::after{width:21px;height:21px}
 h1 small{white-space:nowrap;vertical-align:middle}
 .slideCard h3{min-width:0;max-width:100%}.photoCount{display:inline-block;white-space:nowrap;font-size:14px;color:#56736b;vertical-align:middle;font-weight:500;margin-left:12px}
 #overview .titleEdit{max-width:18em;font-weight:550;min-height:31px}
-#titleEditor{width:min(420px,calc(100% - 28px));padding:24px;color:inherit;border:1px solid #d5e4db;border-radius:18px;box-shadow:0 12px 50px #0c372528}
-#titleEditor::backdrop{background:#0b322c52}
-#titleEditor h2{font-size:21px;line-height:1.4;margin:0 0 15px}
+#restoreDialog,#titleEditor{width:min(420px,calc(100% - 28px));padding:24px;color:inherit;border:1px solid #d5e4db;border-radius:18px;box-shadow:0 12px 50px #0c372528}
+#restoreDialog::backdrop,#titleEditor::backdrop{background:#0b322c52}
+#restoreDialog h2,#titleEditor h2{font-size:21px;line-height:1.4;margin:0 0 15px}
+#restoreInfo{background:#edf6f1;color:#164d40;padding:13px 15px;border-radius:10px;overflow-wrap:anywhere}
+#restoreInfo strong{display:block;margin-bottom:3px}
+#restoreDialog .bar{margin-top:20px}
+#restoreDialog .bar button{flex:auto}
+#restoreSelect{font-size:14px}
+#restoreDialog [hidden]{display:none}
+#savedPreview{width:100%;max-width:480px}
+#storageNote.warning,#restoreError{color:#972351}
 #titleEditor input{width:100%;padding:10px 12px;font-size:16px}
 #titleEditor input:focus{outline:2px solid #33816d;outline-offset:1px}
 #titleEditor p{margin:10px 0 22px;overflow-wrap:anywhere;line-height:1.6;font-size:13px}
@@ -89,6 +97,14 @@ header .primary{font-weight:600}
 <div id=folderList></div>
 <div class=bar id=folderChoiceActions><button id=cancelFolders>取消</button><button class=primary id=importSelected disabled>导入并分析</button></div>
 </dialog>
+<dialog id=restoreDialog aria-labelledby=restoreHeading aria-describedby=restoreInfo>
+<h2 id=restoreHeading>要恢复上次的分析数据吗？</h2>
+<select id=restoreSelect aria-label="选择本机保存的分析记录" hidden></select>
+<div id=restoreInfo><strong id=restoreName></strong><span id=restoreCount></span></div>
+<p>恢复已完成的玻片、标题和汇总。开始新分析也会保留这份记录。</p>
+<small id=restoreError role=alert></small>
+<div class=bar><button id=startFresh>开始新分析</button><button class=primary id=restoreData autofocus>恢复数据</button></div>
+</dialog>
 <dialog id=titleEditor aria-labelledby=editHeading aria-describedby=editHint>
 <form id=titleForm>
 <h2 id=editHeading>编辑标题</h2>
@@ -106,9 +122,9 @@ header .primary{font-weight:600}
 <div id=currentView class=reportTable hidden><table id=overview></table></div>
 <div id=allView class=reportTable hidden><table id=allOverview></table></div>
 <small id=reportHelp>连续导入多个文件夹后，可按品种和花期查看总表，一次导出所有批次。</small>
-<div class="bar reportTools"><label id=csvLabel title="在旧页面逐批导出照片明细，在此一次选中多份 CSV">＋ 合并旧版明细 CSV（可多选）<input type=file accept=".csv,text/csv" multiple id=csvImport></label><small>数据仅保留在本页，刷新或关闭前请导出。</small></div>
+<div class="bar reportTools"><label id=csvLabel title="在旧页面逐批导出照片明细，在此一次选中多份 CSV">＋ 合并旧版明细 CSV（可多选）<input type=file accept=".csv,text/csv" multiple id=csvImport></label><small id=storageNote role=status>正在检查本机记录…</small></div>
 <small id=csvNotice role=status></small>
-<details id=history hidden><summary>本次会话的批次清单 <span id=selectionCount></span>　<span id=duplicateNote></span></summary>
+<details id=history hidden><summary>批次清单 <span id=selectionCount></span>　<span id=duplicateNote></span></summary>
 <div class="bar reportTools"><small>默认全部纳入。取消勾选只影响总表和 Excel，单批导出仍可用。</small><button id=selectAll>全部纳入</button></div>
 <div id=archives></div></details>
 </article>
@@ -133,11 +149,11 @@ header .primary{font-weight:600}
 .slideCard h3{font-size:17px}
 @media(max-width:650px){.folderNode{padding-left:7px;padding-right:5px}.folderNode>summary small{font-size:12px}}
 </style><div id=groups></div>
-<small>主结果取已定位视野的覆盖率中位数。加号为软件参考映射，杜文四级另列。未检出覆盖不代表无可授性。关闭前请导出。</small></article>
+<small>至少一半视野定位成功才计算玻片覆盖率。加号为软件参考，杜文四级另列。未检出覆盖不代表无可授性。</small></article>
 <details id=preview><summary>单张照片放大查看</summary><select id=jump></select><section><article><div class=bar><h3>01　显微视野</h3><button id=reset>恢复全图</button></div>
-<div id=stage><div id=empty><div style="font-size:48px;color:#438470">⊕</div><strong>拖入显微照片，自动开始分析</strong><p>支持 JPG、PNG，可一次导入多张</p><button id=demo>试用模拟图</button></div><canvas hidden id=view></canvas></div>
+<div id=stage><div id=empty><div style="font-size:48px;color:#438470">⊕</div><strong>拖入显微照片，自动开始分析</strong><p>支持 JPG、PNG，可一次导入多张</p><button id=demo>试用模拟图</button></div><img id=savedPreview hidden alt="已保存的照片缩略图"><canvas hidden id=view></canvas></div>
 <div class=bar><small id=name style="white-space:pre-wrap">照片仅在本机处理</small><label><input type=checkbox checked id=marks> 显示标记</label></div>
-<p>在图上拖框，保留柱头和周围反应液，尽量排除背景。青色覆盖区为蓝色或蓝紫色候选，橙圈为疑似气泡。绿色点线为估计轴线，粉色段为候选覆盖。</p>
+<p id=previewHelp>在图上拖框，保留柱头和周围反应液，尽量排除背景。青色覆盖区为蓝色或蓝紫色候选，橙圈为疑似气泡。绿色点线为估计轴线，粉色段为候选覆盖。</p>
 <div class=bar><button id=prev>← 上一张</button><span id=index>0 / 0</span><button id=next>下一张 →</button></div></article>
 <article><h3>视野初筛</h3><div id=result>等待导入</div><p id=stats>导入后将显示显色面积占比和疑似气泡数。</p>
 <small id=source style="overflow-wrap:anywhere"></small><div hidden><div class=pair><label>品种<input id=variety placeholder="填写品种"></label><label>花期<select id=phase><option>待选择</option><option>未开期</option><option>初期</option><option>半开期</option><option>全盛期</option><option>末期</option><option>盛开期</option><option>初开期</option><option>衰败期</option><option>其他</option></select></label></div><label>柱头编号（按文件名前缀分组）<input style="width:100%" id=sample></label><p><input style="width:100%" id=memo placeholder="备注，如气泡位置、视野重叠"></p>
@@ -146,16 +162,16 @@ header .primary{font-weight:600}
 <button class=primary id=save>保存当前视野修正</button></div></article></section><div hidden><table id=log><thead><tr><th>照片</th><th>品种</th><th>花期</th><th>玻片标题</th><th>备注</th><th>显色</th><th>气泡</th><th>覆盖率</th><th>覆盖参考</th><th>杜文四级</th><th>原始目录</th><th>操作</th></tr></thead><tbody></tbody></table></div></details>
 <details><summary>两套文献标准与估算方法</summary>
 <p><b>杨福伟等（2025）《三角梅花部特征及杂交亲和性研究》</b>　第 1857 页 1.2.3，图 3。0.5% 联苯胺，染色 10 min。结合蓝色反应液和起泡表现，气泡包裹长度不足 1/3 为较弱，1/3 至 2/3 为较强，均匀大量气泡完全包裹为很强。超过 2/3 但未完全包裹未单独定义。未检出覆盖不代表无可授性。</p>
-<p>软件在最大连通组织区域内估计一条弯曲轴线，将附近圆环按半径投影，合并重叠区间，计算覆盖长度占可见轴线的比例。玻片取可定位视野的中位数。局部截断、花柱混入及圆环误检会影响估计，不能凭局部全覆盖推断整柱头很强。该图像算法和汇总方式为软件近似。软件用 ++、+++ 标注较弱和较强覆盖区间，非杜文四级结论。大于 2/3 或局部全覆盖不直接赋 ++++。跨档表示不同视野分属不同区间。</p>
+<p>软件根据图像边缘的背景亮度和颜色定位连续组织，沿组织截面估算中线。只将靠近这段组织的圆环按半径投影，合并重叠区间后计算覆盖长度占可见中线的比例。至少半数视野定位成功才取其覆盖率中位数，否则记为定位不足，保留各视野数值，不计入花期覆盖率中位数。此门槛为软件的汇总规则。局部截断、花柱混入及圆环误检会影响估计，不能凭局部全覆盖推断整柱头很强。该图像算法和汇总方式为软件近似。软件用 ++、+++ 标注较弱和较强覆盖区间，非杜文四级结论。大于 2/3 或局部全覆盖不直接赋 ++++。跨档表示不同视野分属不同区间。</p>
 <p><b>杜学林等（2022）《三角梅属5个品种的花粉活力及柱头可授性比较分析》</b>　第 1461 页，图 7 和表 1。开花后 3–5 h，1% 联苯胺，染色约 5 min。其他花期仅参照其分级描述。</p>
 <p>李百云等《灵武长枣花粉活力和柱头可授性研究》表 2 的物种和等级符号不同。周群等研究花粉育性和形态，张伟等研究花粉萌发及活力，均不用于三角梅柱头分级。</p>
-<p>++++ 很强　蓝紫色且大量气泡<br>+++ 较强　蓝色且有气泡（含少量、大量）<br>++ 较弱　变色不明显且少量气泡<br>– 无可授性　无颜色变化且无气泡<br>按有效视野的严格多数生成建议等级，未分级视野不投票。阴性要求全部视野均可分级且无候选气泡。若其他视野的圆环数超过少量上限，不输出较弱等级。仅一个视野支持时证据有限。圆环观察使用各有效图的中位数，最大值用于检查弱反应冲突，不跨图累加。中位数为零但有检出时标为零星。数量界限为软件试设值。</p>
+<p>++++ 很强　蓝紫色且大量气泡<br>+++ 较强　蓝色且有气泡（含少量、大量）<br>++ 较弱　变色不明显且少量气泡<br>– 无可授性　无颜色变化且无气泡<br>按有效视野的严格多数生成建议等级，未分级视野不投票。阴性要求全部视野均可分级且无候选气泡。若其他视野的圆环数超过少量上限，不输出较弱等级。仅一个视野支持时证据有限。圆环观察使用各有效图的中位数，最大值用于检查弱反应冲突，不跨图累加。中位数为零但有检出时标为零星。对新分析且已定位的视野，只统计靠近所选组织段的候选圆环。数量界限为软件试设值。</p>
 <p>以下为试设阈值，原规则未规定数值。请用相同倍率、光照和取景范围的已知等级样本校准。参数调整只影响预览和后续批次。</p>
 <label>轻微蓝染 ≥ <input id=low type=number min=0.01 max=100 step=.01 value=.3> %</label>　
 <label>明显蓝染 ≥ <input id=high type=number min=.01 max=100 step=.01 value=5> %</label>　
 <label>少量 ≤ <input id=few type=number min=1 value=3> 个</label>　
 <label>大量 ≥ <input id=many type=number min=2 value=10> 个</label>
-<p>偏蓝图在偏绿组织附近比较蓝绿通道差与图像边缘基线。白底图在暗组织附近排除极暗和过亮区域。两者按 5×5 像素块计算局部显色候选比例，普通图按全选区蓝色像素比例。白底及偏蓝图按灰度梯度投票定位圆心，再校验不同半径的圆弧方向、中心亮度与组织邻近性，合并重复候选。半径小于缩图 6 像素的圆环不计。组织边缘可能误检，重叠气泡可能漏检。结果未经已知等级样本验证。参考 <a href="https://www.rdzwxb.com/EN/10.3969/j.issn.1000-2561.2022.07.017">三角梅显色与气泡判读</a> · <a href="https://bsapubs.onlinelibrary.wiley.com/doi/10.1002/ajb2.1816">其他植物起泡分档</a> · <a href="https://computeroptics.ru/eng/KO/Annot/KO44-3/440307e.html">重叠气泡识别</a>。</p></details>
+<p>偏蓝图在偏绿组织附近比较蓝绿通道差与图像边缘基线。白底图在暗组织附近排除极暗和过亮区域。两者按 5×5 像素块计算局部显色候选比例，普通图按全选区蓝色像素比例。白底及偏蓝图按灰度梯度投票定位圆心，再校验不同半径的圆弧方向、中心亮度与组织邻近性，合并重复候选。半径小于缩图 4 像素的圆环不计。组织边缘可能误检，重叠气泡可能漏检。结果未经已知等级样本验证。参考 <a href="https://www.rdzwxb.com/EN/10.3969/j.issn.1000-2561.2022.07.017">三角梅显色与气泡判读</a> · <a href="https://bsapubs.onlinelibrary.wiley.com/doi/10.1002/ajb2.1816">其他植物起泡分档</a> · <a href="https://computeroptics.ru/eng/KO/Annot/KO44-3/440307e.html">重叠气泡识别</a>。</p></details>
 <script>
 const $=id=>document.getElementById(id),v=$('view'),ctx=v.getContext('2d'),C=$('color'),B=$('bubbles'),params=['low','high','few','many'].map($)
 let whiteBG=false,blueBG=false,list=[],pos=0,img,box,start,data,rows=[],token=0
@@ -205,18 +221,44 @@ signal++;if(r>q+5)violet++
 for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)t.data.set([0,255,220,120],4*(i+dy*W+dx))
 }}
 g.putImageData(t,0,0)}
+// Estimate background from the outer frame. Use differences, never the folder or flower stage.
+const rim=[],blueRim=[]
+for(let Y=0;Y<H;Y+=3)for(let X=0;X<W;X+=3){
+  if(X>W*.09&&X<W*.91&&Y>H*.09&&Y<H*.91)continue
+  const i=Y*W+X
+  rim.push(gray[i]);blueRim.push(p[4*i+2])
+}
+const middle=a=>a.sort((x,y)=>x-y)[a.length>>1]||0
+const bg=middle(rim),bgB=middle(blueRim),spread=middle(rim.map(x=>Math.abs(x-bg)))
+const darkField=!bright&&bg<50&&bgB<80,lightField=!darkField&&!blue&&bg>147
+const tissue=new Uint8Array(W*H)
+const lower=Math.max(bright?125:0,bg-Math.max(40,Math.min(75,spread*3.5)))
+const saturationGap=Math.max(.085,Math.min(.145,base*.52))
+for(let i=0;i<tissue.length;i++){
+  const j=i*4,r=p[j],q=p[j+1],b=p[j+2]
+  if(darkField)tissue[i]=gray[i]>bg+50&&q>40
+  else if(blue){
+    const greener=(b-q)/(b+q+1)<base-saturationGap
+    tissue[i]=mask[i]||(q>r+9&&greener)||(q>r+18&&q>bg+Math.max(32,spread*4)&&b>=q-12)
+  }else tissue[i]=gray[i]<Math.min(198,lower)
+}
+const edgeBlue=Math.max(48,Math.min(150,bgB*.68))
+const optical=bright||lightField
+
 let rings=[]
 function detectArcs(){
+// In bright blue fields a cyan rim and the background can have equal luminance.
+if(blue&&bg>155)for(let i=0;i<gray.length;i++)gray[i]=p[i*4+1]-.62*p[i*4]
 let size=W*H,field=new Float32Array(size),gx=new Float32Array(size),gy=new Float32Array(size),edges=[],votes=new Uint16Array(size)
 for(let i=W+1;i<size-W-1;i++)field[i]=(4*gray[i]+gray[i-1]+gray[i+1]+gray[i-W]+gray[i+W])/8
 for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){
 let i=y*W+x,dx=field[i+1]-field[i-1],dy=field[i+W]-field[i-W],mag=Math.sqrt(dx*dx+dy*dy)
-if(mag<(bright?38:12))continue
+if(mag<(optical?(bright?23:24):12))continue
 gx[i]=dx/mag;gy[i]=dy/mag
-if(blue&&p[i*4+2]<155)continue
+if(blue&&p[i*4+2]<edgeBlue)continue
 edges.push(i)}
 let dirs=Array.from({length:48},(_,k)=>[Math.cos(k*Math.PI/24),Math.sin(k*Math.PI/24)])
-for(let R=6;R<Math.min(80,W/2,H/2);R+=Math.max(1,Math.round(R*.065))){
+for(let R=4;R<Math.min(80,W/2,H/2);R+=Math.max(1,Math.round(R*.065))){
 votes.fill(0)
 for(let i of edges)for(let sign of [-1,1]){
 let x=i%W+Math.round(sign*R*gx[i]),y=(i/W|0)+Math.round(sign*R*gy[i])
@@ -226,39 +268,70 @@ for(let k=j-W;k<=j+W;k+=W){votes[k-1]++;votes[k]++;votes[k+1]++}}
 for(let i=2*W;i<size-2*W;i++){
 let score=votes[i];if(score<Math.max(10,Math.min(22,R*.8))||score<votes[i-1]||score<=votes[i+1]||score<votes[i-W]||score<=votes[i+W])continue
 let x=i%W,y=i/W|0,pos=0,neg=0,bits=0
-if(bright&&field[i]<75||blue&&(p[i*4+2]<155||p[i*4+2]<p[i*4+1]+20))continue
-let clean=0,near=0
+if(optical&&field[i]<68||blue&&(p[i*4+2]<edgeBlue||p[i*4+2]<p[i*4+1]+8))continue
+let clean=0,near=0,rimContrast=0
+function sample(a,b,t){
+  const X=x+Math.round(a*t),Y=y+Math.round(b*t)
+  return X>=1&&X<W-1&&Y>=1&&Y<H-1?Y*W+X:-1
+}
 for(let [a,b] of dirs){
-let jj=i+Math.round(a*R*.5)+W*Math.round(b*R*.5)
-if(bright?field[jj]>85:Math.abs(field[jj]-field[i])<17)clean++
-for(let t of [R,R+4,R+10,R+18])if(mask[i+Math.round(a*t)+W*Math.round(b*t)]){near++;break}}
-if(clean<30||near<3)continue
+let jj=sample(a,b,R*.5);if(jj<0)continue
+if(optical?field[jj]>76:Math.abs(field[jj]-field[i])<21)clean++
+for(let t of [R,R+4,R+10,R+16])if(tissue[sample(a,b,t)]){near++;break}
+if(optical){
+  const s=Math.max(2,Math.round(R*.22))
+  const v=Math.min(field[sample(a,b,R-s)]??255,field[sample(a,b,R)]??255,field[sample(a,b,R+s)]??255)
+  if(v<field[i]-30)rimContrast++
+}}
+if(clean<30||near<3||optical&&rimContrast<14)continue
 if(blue){
 let lit=0
 for(let [a,b] of dirs){
 let peak=0
-for(let d=-2;d<=2;d++){let j=i+Math.round(a*(R+d))+W*Math.round(b*(R+d));if(p[j*4+2]>175)peak=Math.max(peak,field[j])}
-if(peak>field[i]+14)lit++}
-if(lit<16||field[i]>177)continue
+for(let d=-2;d<=2;d++){let j=sample(a,b,R+d);if(j>=0&&p[j*4+2]>edgeBlue+6)peak=Math.max(peak,field[j])}
+if(peak>field[i]+13)lit++}
+if(lit<(R<6?28:15))continue
 }
-let tol=Math.max(1,Math.round(R*.055))
+let tol=Math.max(1,Math.round(R*.055)),arcs=new Uint8Array(48)
 for(let k=0;k<48;k++){
 let [a,b]=dirs[k],up=0,down=0
 for(let d=-tol;d<=tol;d++){
 let X=x+Math.round(a*(R+d)),Y=y+Math.round(b*(R+d))
 if(X<2||Y<2||X>=W-2||Y>=H-2)continue
 let j=Y*W+X,dot=gx[j]*a+gy[j]*b
-if(blue&&(p[j*4+2]<162||p[j*4+1]<p[j*4]+12))continue
+if(blue&&(p[j*4+2]<edgeBlue+5||p[j*4+1]<p[j*4]+8))continue
 if(dot>.91)up=1;if(dot<-.91)down=1}
-pos+=up;neg+=down;if(up||down)bits|=1<<(k>>3)}
+arcs[k]=up+2*down;pos+=up;neg+=down;if(up||down)bits|=1<<(k>>3)}
 let support=Math.max(pos,neg)
-if(support>=(R<9?29:18)&&((bits.toString(2).match(/1/g)||[]).length>=3))hits.push([x,y,R,support+Math.min(score,50)*.22+Math.min(pos,neg)*.25])
+if(support<(R<6?38:R<9?32:20))continue
+// A bright solid disc has only one edge. Look for a darker rim with a return to light.
+if(optical&&(field[i]<bg*.88||R<6)&&Math.min(pos,neg)<9)continue
+// Partial arcs need a relatively uniform interior, not a patch of papillae.
+if(support<30){
+  let even=0,inside=0
+  for(const [a,b] of dirs){
+    const k=sample(a,b,R*.45)
+    if(k<0)continue
+    if(Math.abs(field[k]-field[i])<(optical?16:9))even++
+    if(tissue[k])inside++
+  }
+  if(even<(optical?24:30)||inside>34)continue
+}
+// Require a coherent arc of the same polarity. Scattered edge texture is insufficient.
+const polarity=pos>neg?1:2
+let rolling=0,arcMax=0
+for(let k=0;k<63;k++){
+  if(arcs[k%48]&polarity)rolling++
+  if(k>=16&&arcs[(k-16)%48]&polarity)rolling--
+  arcMax=Math.max(rolling,arcMax)
+}
+if(arcMax>=(R<9?14:13)&&((bits.toString(2).match(/1/g)||[]).length>=3))hits.push([x,y,R,support+Math.min(score,50)*.22+Math.min(pos,neg)*.25])
 }}
 for(let z of hits.sort((a,b)=>b[3]-a[3])){
 if(rings.some(r=>Math.hypot(r[0]-z[0],r[1]-z[1])<.75*(r[2]+z[2])))continue
 rings.push(z)}
 }
-if(blue||bright)detectArcs()
+if(blue||optical)detectArcs()
 else{
 for(let R of bright?[3,4,5,6,7,8,9,10,12,14,16,19,22,26,31,37,44,52,62]:[4,5,6,7,8,10,12,15,18,22,27,33,41]){
 let gap=bright?Math.max(3,Math.round(R*.44)):3,pad=R+gap+1,step=Math.max(1,Math.floor(R/8)),off=Array.from({length:16},(_,k)=>[R-gap,R,R+gap].map(z=>Math.round(z*Math.cos(k*Math.PI/8))+W*Math.round(z*Math.sin(k*Math.PI/8))))
@@ -276,43 +349,98 @@ for(let z of hits.sort((a,b)=>b[3]-a[3]))if(!rings.some(r=>Math.hypot(r[0]-z[0],
 
 
 function estimateCoverage(){
-const S=7,M=Math.ceil(W/S)+2,L=M*(Math.ceil(H/S)+2),bins=new Uint16Array(L),seen=new Uint8Array(L)
-for(let i=0;i<p.length/4;i++){
-let j=i*4,r=p[j],g=p[j+1],b=p[j+2]
-if(blue?g>r+15&&g>b-12:gray[i]<125)bins[(1+Math.floor(i/W/S))*M+1+Math.floor(i%W/S)]++
+  const S=5,M=Math.ceil(W/S)+2,L=M*(Math.ceil(H/S)+2)
+  const bins=new Uint8Array(L),active=new Uint8Array(L),seen=new Uint8Array(L)
+  const neighbors=[-1,1,-M,M,-M-1,-M+1,M-1,M+1]
+  const cell=(x,y)=>(1+Math.floor(y/S))*M+1+Math.floor(x/S)
+  const cx=i=>Math.min(W-1,(i%M-.5)*S),cy=i=>Math.min(H-1,((i/M|0)-.5)*S)
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(tissue[y*W+x])bins[cell(x,y)]++
+  // Keep solid cells and close only one-cell gaps. A thin isolated arc is not tissue.
+  for(let i=M+1;i<L-M-1;i++){
+    if(! (i%M)||i%M===M-1)continue
+    let n=0
+    for(const d of neighbors)if(bins[i+d]>=8)n++
+    if((bins[i]>=8&&n>=3)||n>=6)active[i]=1
+  }
+  function walk(start,visited,dist){
+    const q=[start];visited[start]=1
+    for(let i=0;i<q.length;i++)for(const d of neighbors){
+      const k=q[i]+d
+      if(active[k]&&!visited[k]){visited[k]=1;dist[k]=dist[q[i]]+1;q.push(k)}
+    }
+    return q
+  }
+  let best=null,quality=0
+  const dist=new Uint16Array(L)
+  for(let i=0;i<L;i++){
+    if(!active[i]||seen[i])continue
+    const component=walk(i,seen,dist)
+    if(component.length<22)continue
+    const from=new Uint16Array(L),to=new Uint16Array(L)
+    const q=walk(component.at(-1),new Uint8Array(L),from)
+    const end=q.at(-1),N=from[end]
+    if(N<Math.max(10,Math.min(17,Math.max(W,H)/S*.16))||q.length>(N+1)**2*.72)continue
+    const xs=q.map(cx),ys=q.map(cy)
+    const spanX=Math.max(...xs)-Math.min(...xs),spanY=Math.max(...ys)-Math.min(...ys)
+    if(Math.max(spanX,spanY)<S*10)continue
+    // Reject a compact hollow rim even if its circumference is long.
+    if(Math.min(spanX,spanY)>.65*Math.max(spanX,spanY)){
+      const x=(Math.max(...xs)+Math.min(...xs))/2,y=(Math.max(...ys)+Math.min(...ys))/2
+      const r=(spanX+spanY)/4
+      if(q.filter(k=>Math.hypot(cx(k)-x,cy(k)-y)<.60*r).length<q.length*.055)continue
+    }
+    // Average each geodesic cross section rather than tracing a boundary shortest path.
+    walk(end,new Uint8Array(L),to)
+    const bands=Array.from({length:N+1},()=>[0,0,0])
+    for(const k of q){
+      const b=bands[Math.round((from[k]-to[k]+N)/2)]
+      const weight=Math.max(1,bins[k])
+      b[0]+=weight*cx(k);b[1]+=weight*cy(k);b[2]+=weight
+    }
+    const raw=bands.filter(a=>a[2]).map(([x,y,n])=>[x/n,y/n])
+    const path=raw.map((_,j)=>{
+      const a=raw.slice(Math.max(0,j-2),j+3)
+      return [0,1].map(k=>a.reduce((sum,z)=>sum+z[k],0)/a.length)
+    })
+    const solid=path.filter(([x,y])=>active[cell(x,y)]).length/path.length
+    if(solid<.58)continue
+    const score=Math.sqrt(q.length)*N*solid
+    if(score>quality){quality=score;best={path,q}}
+  }
+  if(!best)return null
+  const {path,q}=best
+  const arc=[0]
+  for(let i=1;i<path.length;i++)arc.push(arc[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))
+  const length=arc.at(-1)
+  if(length<45)return null
+  const covered=new Uint8Array(path.length),intervals=[]
+  for(const [x,y,r] of rings){
+    // Require support on the chosen component, not on unrelated background debris.
+    let close=0
+    for(const k of q)if((x-cx(k))**2+(y-cy(k))**2<=(r+S*2)**2&&++close>=3)break
+    if(close<3)continue
+    let d=Infinity,pos=0
+    path.forEach(([a,b],j)=>{const s=(x-a)**2+(y-b)**2;if(s<d){d=s;pos=j}})
+    const left=Math.max(0,arc[pos]-r),right=Math.min(length,arc[pos]+r)
+    intervals.push([left,right])
+    for(let i=0;i<path.length;i++)if(arc[i]>=left&&arc[i]<=right)covered[i]=1
+  }
+  let stop=0,span=0
+  for(const [left,right] of intervals.sort((a,b)=>a[0]-b[0])){
+    span+=Math.max(0,right-Math.max(left,stop));stop=Math.max(stop,right)
+  }
+  return {ratio:Math.min(1,span/length),path,covered,attached:intervals.length,method:'组织截面中线'}
 }
-let dirs=[-1,1,-M,M,-M-1,-M+1,M-1,M+1]
-function walk(seed,visited){
-let q=[seed],prev=new Int32Array(L);visited[seed]=1
-for(let i=0;i<q.length;i++)for(let d of dirs){let k=q[i]+d;if(!visited[k]&&bins[k]>=10){visited[k]=1;prev[k]=q[i];q.push(k)}}
-return {q,prev}}
-let big=[]
-for(let i=0;i<L;i++)if(!seen[i]&&bins[i]>=10){let {q}=walk(i,seen);if(q.length>big.length)big=q}
-if(big.length<20)return null
-let {q,prev}=walk(big.at(-1),new Uint8Array(L)),raw=[]
-for(let k=q.at(-1);k;k=prev[k])raw.push([(k%M-.5)*S,((k/M|0)-.5)*S])
-if(raw.length<14||big.length>raw.length**2*.65)return null
-let path=raw.map((_,i)=>{let part=raw.slice(Math.max(i-3,0),i+4);return [0,1].map(d=>part.reduce((a,z)=>a+z[d],0)/part.length)})
-let width=Math.max(6,S*big.length/path.length/2),covered=new Uint8Array(path.length)
-for(let [x,y,r] of rings){
-let dist=Infinity,k=0
-path.forEach(([a,b],i)=>{let d=Math.hypot(a-x,b-y);if(d<dist){dist=d;k=i}})
-if(dist>width+r+S*2)continue
-for(let i=k;i>=0&&Math.hypot(path[i][0]-path[k][0],path[i][1]-path[k][1])<=r;i--)covered[i]=1
-for(let i=k+1;i<path.length&&Math.hypot(path[i][0]-path[k][0],path[i][1]-path[k][1])<=r;i++)covered[i]=1
-}
-let length=0,span=0
-for(let i=1;i<path.length;i++){let d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);length+=d;span+=d*(covered[i]+covered[i-1])/2}
-return length>0?{ratio:span/length,path,covered}:null
-}
-
 let pct=n*100/W/H,count=rings.length
 let rel=local?signal*100/local:0,adjust=bright||blue
 let uncertain=adjust&&(local<30||signal<5||rel<l||blue&&ref.length<100)
 C.selectedIndex=uncertain?4:adjust?(rel<h?1:violet*2>=signal?3:2):pct<l?0:pct<h?1:u*2>=n?3:2
-B.selectedIndex=!count?(adjust?4:0):count<=f?1:count>=m?3:2
-data={coverage:estimateCoverage(),mode:bright?'白底光学':blue?'偏蓝体视':'普通',uncertain,a,rings,pct,rel:adjust?rel:pct,auto:grade(C.selectedIndex,B.selectedIndex)}
-$('stats').textContent=data.mode+' · 可见段覆盖 '+percent(data.coverage?.ratio)+' · 显色候选占比 '+data.rel.toFixed(2)+'% · 候选圆环 '+count+' 个 · 杜文四级 '+secondary(data.auto)
+const coverage=estimateCoverage()
+const attached=coverage?.attached||0
+B.selectedIndex=!attached?(!coverage||adjust||count?4:0):attached<=f?1:attached>=m?3:2
+const reason=!coverage?'未找到连续的组织段':!rings.length?'已定位，未找到符合条件的圆环':!coverage.attached?'候选圆环未贴近已定位组织':'贴近组织的候选圆环 '+coverage.attached+' 个'
+data={coverage,reason,mode:bright?'白底光学':blue?'偏蓝体视':'普通',uncertain,a,rings,pct,rel:adjust?rel:pct,auto:grade(C.selectedIndex,B.selectedIndex)}
+$('stats').textContent=data.mode+' · 可见段覆盖 '+percent(data.coverage?.ratio)+' · 显色候选占比 '+data.rel.toFixed(2)+'% · 候选圆环 '+count+' 个 · '+reason+' · 杜文四级 '+secondary(data.auto)
 paint();show()}
 function paint(rect=box){if(!img)return
 ctx.drawImage(img,0,0,v.width,v.height)
@@ -465,6 +593,17 @@ if(![...$('phase').options].some(o=>o.value===saved.phase))$('phase').add(new Op
 $('phase').value=saved.phase
 $('phase').onchange=$('variety').oninput=()=>defaults.set(meta.dir,{variety:$('variety').value,phase:$('phase').value})
 whiteBG=blueBG=false;img=data=start=null;v.hidden=true;$('empty').hidden=false;$('index').textContent=(pos+1)+' / '+list.length;$('name').textContent=file.name;$('stats').textContent='';$('result').textContent='读取中';$('note').textContent='尚未用已知等级样本校准，仅供初筛。';$('sample').value=slide(file);$('sample').readOnly=true;$('memo').value='';C.selectedIndex=B.selectedIndex=4
+const preview=$('savedPreview')
+preview.hidden=true;preview.removeAttribute('src')
+$('marks').disabled=$('reset').disabled=$('previewHelp').hidden=!!file.restored
+if(file.restored){
+  const r=rows[pos]
+  $('empty').hidden=true
+  if(r.thumb){preview.alt=r[0];preview.src=r.thumb;preview.hidden=false}
+  $('result').textContent=r[21]==='失败'?'读取失败':'覆盖参考 · '+band(r[22])
+  $('stats').textContent=[r.thumb?'已恢复缩略图，重新分析需导入原图':'没有缩略图',r[17],'可见段覆盖 '+percent(r[22]),r[10]!==''?'候选圆环 '+r[10]+' 个':'',r[4],'杜文四级 '+secondary(r[7])].filter(Boolean).join(' · ')
+  return
+}
 function restore(){
 let r=rows[pos];if(!r||!data)return
 if(r[11]){box=r[11].split('/').map(Number);analyze()}
@@ -481,7 +620,7 @@ if(!busy)restore()
 }catch(err){if(id===token){data=null;$('result').textContent='读取或分析失败，请复核'}}}
 $('reset').onclick=()=>{box=[0,0,v.width,v.height];analyze()}
 $('marks').onchange=()=>paint()
-params.forEach(e=>e.onchange=analyze)
+params.forEach(e=>e.onchange=()=>{analyze();saveAnalysis()})
 $('prev').onclick=()=>load(pos-1);$('next').onclick=()=>load(pos+1)
 for(let input of [$('files'),$('folder')])input.onchange=()=>{
   const files=Array.from(input.files);input.value=''
@@ -572,7 +711,7 @@ async function droppedFolders(dataTransfer){
 }
 
 function importLocked(){
-  return busy||editor.open||$('pickDialog').open
+  return busy||editor.open||$('pickDialog').open||$('restoreDialog').open
 }
 function importLock(active){
   busy=active
@@ -626,6 +765,7 @@ async function runFolders(folders,errors=[]){
       showBatch(source,photos,skipped)
       await runBatch(prefix)
       photoBatches.set(source,{files:photos,skipped})
+      await saveAnalysis()
       total+=source.length
       failed+=source.filter(r=>r[21]==='失败').length
     }
@@ -762,6 +902,8 @@ function record(manual=false){
 let m=info(list[pos])
 if(!data)return [list[pos].name,$('variety').value,$('phase').value,slide(list[pos]),'读取或分析失败','','','无法判定','无法判定',...Array(9).fill(''),m.dir,m.path,m.batch,'失败','']
 let row=[$('name').textContent,$('variety').value,$('phase').value,$('sample').value,$('memo').value,C.value,B.value,grade(C.selectedIndex,B.selectedIndex),data.auto,data.pct.toFixed(3),data.rings.length,box.join('/'),v.width+'x'+v.height,...params.map(e=>e.value),data.mode,info(list[pos]).dir,info(list[pos]).path,info(list[pos]).batch]
+if(!row[4]&&data.reason&&(!data.coverage?.ratio||data.coverage.attached!==data.rings.length))row[4]=data.reason
+if(data.coverage)row[10]=data.coverage.attached??data.rings.length
 row[9]=data.rel.toFixed(3);row.push('自动',data.coverage?.ratio??'')
 let thumb=document.createElement('canvas');thumb.width=240;thumb.height=180
 let scale=Math.min(240/img.width,180/img.height),w=img.width*scale,h=img.height*scale
@@ -788,6 +930,7 @@ function secondary(g){return g==='无法判定'?'未定级':g}
 function report(source){
 const idx=[3,0,1,2,15,14,4,17,11,12,7,8,9,16,13,5,6,10]
 return grouped(source).map((r,j)=>idx.map(i=>j&&i===8?secondary(r[i]):r[i]))}
+function enoughViews(located,total){return located>0&&located*2>=total}
 function grouped(source=rows){
 let map=new Map()
 for(let r of source){let k=JSON.stringify([r[18],r[3]]);if(!map.has(k))map.set(k,[]);map.get(k).push(r)}
@@ -797,10 +940,10 @@ let best=valid.slice().sort((x,y)=>valid.filter(z=>z[7]===y[7]).length-valid.fil
 let votes=best?valid.filter(x=>x[7]===best[7]).length:0,max=Math.max(0,...ok.map(x=>+x[10]))
 let auto=votes>valid.length/2&&!(best[7].includes('较弱')&&max>Number(best[15]))&&!(best[7].startsWith('–')&&(max||valid.length!==a.length))?best[7]:'无法判定'
 let nums=ok.map(x=>Number(x[10])).sort((a,b)=>a-b),N=nums.length,median=N?(nums[(N-1)>>1]+nums[N>>1])/2:0
-let fractions=ok.map(x=>x[22]).filter(Number.isFinite).sort((a,b)=>a-b),len=fractions.length,ratio=len?(fractions[(len-1)>>1]+fractions[len>>1])/2:NaN
+let fractions=ok.map(x=>x[22]).filter(Number.isFinite).sort((a,b)=>a-b),len=fractions.length,ratio=enoughViews(len,a.length)?(fractions[(len-1)>>1]+fractions[len>>1])/2:NaN
 let colors=[...new Set(ok.map(x=>x[5]).filter(x=>x&&x!=='显色不确定'))].join('、')||'未分辨'
 let reason=auto!=='无法判定'?votes+'/'+a.length+' 视野支持':!ok.length?'读取失败':valid.length?'视野冲突':colors==='未分辨'?'显色不清':!max?'气泡不清':'组合不符'
-return [r[1],r[2],r[3],r[18],a.length,a.map(x=>x[0]).join('、'),[...new Set(ok.map(x=>x[17]))].join('、'),colors,auto,reason+(ok.length&&ok.length<a.length?' · 部分失败':''),ok.length?max:'—',!N?'无有效图':!max?'未检出':!median?'零星检出':median<=+ok[0][15]?'少量':median>=+ok[0][16]?'大量':'中等',N?median:'—',a.map(x=>x[21]==='失败'?'失败':x[10]).join(' / '),percent(ratio),band(ratio)+(new Set(fractions.map(band)).size>1?' · 跨档':'')+(len<a.length?' · 定位'+len+'/'+a.length:''),a.map(x=>percent(x[22])).join(' / '),len]
+return [r[1],r[2],r[3],r[18],a.length,a.map(x=>x[0]).join('、'),[...new Set(ok.map(x=>x[17]))].join('、'),colors,auto,reason+(ok.length&&ok.length<a.length?' · 部分失败':''),ok.length?max:'—',!N?'无有效图':!max?'未检出':!median?'零星检出':median<=+ok[0][15]?'少量':median>=+ok[0][16]?'大量':'中等',N?median:'—',a.map(x=>x[21]==='失败'?'失败':x[10]).join(' / '),Number.isFinite(ratio)?percent(ratio):'—',(!Number.isFinite(ratio)?'定位不足':ratio===0&&fractions.some(x=>x>0)?'零星检出':band(ratio))+(Number.isFinite(ratio)&&new Set(fractions.map(band)).size>1?' · 跨档':'')+(len<a.length?' · 定位'+len+'/'+a.length:''),a.map(x=>percent(x[22])).join(' / '),len]
 })]}
 function renderGroups(part,startAt){
 let root=$('groups')
@@ -862,22 +1005,24 @@ let slides=groups.get(key)
 if(!slides.dirs){slides.dirs=new Set();slides.photos=0;slides.batches=new Set()}
 slides.dirs.add(r[18])
 slides.photos++;slides.batches.add(number)
-if(!slides.has(id))slides.set(id,[])
+if(!slides.has(id))slides.set(id,Object.assign([],{total:0}))
+slides.get(id).total++
 if(r[21]!=='失败'&&Number.isFinite(r[22]))slides.get(id).push(r[22])
 }
 function median(a){let n=a.length;a.sort((a,b)=>a-b);return n?(a[(n-1)>>1]+a[n>>1])/2:NaN}
-let result=[['品种','花期','可授性参考（覆盖率）','玻片数','覆盖率中位数','较弱（片）','较强（片）','高覆盖（片）','未检出覆盖（片）','未定位（片）','跨档（片）','主导档占全部玻片','判读说明']]
+let result=[['品种','花期','可授性参考（覆盖率）','玻片数','覆盖率中位数','较弱（片）','较强（片）','高覆盖（片）','中位数为零（片）','定位不足（片）','跨档（片）','主导档占全部玻片','判读说明']]
 if(across)result[0].splice(4,0,'照片数','批次数')
 for(let [key,slides] of groups){
-let n=slides.size,counts=[0,0,0,0,0],ratios=[],mixed=0
+let n=slides.size,counts=[0,0,0,0,0],ratios=[],mixed=0,sporadic=false
 for(let a of slides.values()){
-let x=median(a);if(Number.isFinite(x))ratios.push(x)
+let x=enoughViews(a.length,a.total)?median(a):NaN;if(Number.isFinite(x))ratios.push(x)
+if(x===0&&a.some(v=>v>0))sporadic=true
 counts[!Number.isFinite(x)?4:x===0?3:x<1/3?0:x<=2/3?1:2]++
 if(new Set(a.map(band)).size>1)mixed++
 }
 let most=Math.max(...counts.slice(0,4)),dominant=most>n/2
-let label=dominant?['较弱','较强','高覆盖（未定强度）','未检出覆盖'][counts.indexOf(most)]:counts[4]>=n/2?'定位不足':'表现不一'
-let line=[...JSON.parse(key),label,n,percent(median(ratios)),...counts,mixed,dominant?percent(most/n):'—','软件参考。单片取已定位视野覆盖率中位数。正值不足1/3为较弱，1/3至2/3为较强，超过2/3为高覆盖。主导档须超过全部玻片一半。跨档为同片视野分档不同，已包含在总数内。未检出不等于无可授性。']
+let label=dominant?['较弱','较强','高覆盖（未定强度）',sporadic?'中位数为零（有零星检出）':'未检出覆盖'][counts.indexOf(most)]:counts[4]>=n/2?'定位不足':'表现不一'
+let line=[...JSON.parse(key),label,n,percent(median(ratios)),...counts,mixed,dominant?percent(most/n):'—','软件参考。单片至少半数视野定位成功才计算覆盖率中位数。正值不足1/3为较弱，1/3至2/3为较强，超过2/3为高覆盖。主导档须超过全部玻片一半。跨档为同片视野分档不同，已包含在总数内。未检出不等于无可授性。']
 if(across)line.splice(4,0,slides.photos,slides.batches.size)
 else line.dirs=[...slides.dirs]
 result.push(line)
@@ -920,9 +1065,11 @@ for(let i=0;i<list.length;i++){
 let f=list[i];$('status').textContent=prefix+'正在分析 '+(i+1)+' / '+list.length+'　已完成 '+done+' 张玻片'
 await load(i);pending.push(record());$('progress').value=i+1
 if(i+1===list.length||key(list[i+1])!==key(f)){
-rows.push(...pending);renderGroups(pending);pending=[];done++}
+rows.push(...pending);renderGroups(pending);pending=[];done++
+if(i+1<list.length)await saveAnalysis(rows)
+}
 await new Promise(resolve=>setTimeout(resolve,0))}
-overview();$('phaseCSV').disabled=false;$('status').textContent='处理结束 · '+rows.length+' 张照片 / '+done+' 张玻片 · '+grouped().slice(1).filter(r=>r[17]>0).length+' 张已估算覆盖率 · '+rows.filter(r=>r[21]==='失败').length+' 张照片失败'
+overview();$('phaseCSV').disabled=false;$('status').textContent='处理结束 · '+rows.length+' 张照片 / '+done+' 张玻片 · '+grouped().slice(1).filter(r=>enoughViews(r[17],r[4])).length+' 张已估算覆盖率 · '+rows.filter(r=>r[21]==='失败').length+' 张照片失败'
 batches.push(rows);showAll=batches.length>1
 }
 $('exportGroups').onclick=()=>download(true)
@@ -1066,6 +1213,7 @@ function renderSession(){
   $('sessionStats').textContent=showAll?(count?'已汇总 '+count+' 批 · '+varieties+' 个品种 · '+slides+' 张玻片 · '+photos+' 张照片'+(excluded.size?' · 已排除 '+excluded.size+' 批':''):'未选择批次，请在下方批次清单中勾选。'):''
   $('reportHelp').textContent=total?(showAll?'相同品种、花期按显示名称合并。各批次同号玻片分开计数。':'点击铅笔可改名。')+'每张玻片计一次，超过半数才列为主导档。未检出覆盖不等于无可授性。':'连续导入多个文件夹后，可按品种和花期查看总表，一次导出所有批次。'
   archiveList()
+  if(!busy)saveAnalysis()
 }
 $('allTab').onclick=()=>{showAll=true;renderSession()}
 $('currentTab').onclick=()=>{showAll=false;renderSession()}
@@ -1092,7 +1240,7 @@ $('csvImport').onchange=async e=>{
     for(const file of files){
       try{
         const batch=restoreBatchCSV(await file.text())
-        addArchivedBatch(batch,false);added++
+        addArchivedBatch(batch,false);added++;await saveAnalysis()
       }catch(error){errors.push(file.name+'（'+error.message+'）')}
     }
     $('csvNotice').textContent=errors.length?'已合并 '+added+' 批，未导入 '+errors.length+' 份文件。'+errors.join('、'):''
@@ -1294,6 +1442,198 @@ function makeWorkbook(sheets){
   const end=new Uint8Array([80,75,5,6,0,0,0,0,...count,...count,...le32(dirLength),...le32(offset),0,0])
   return new Blob([...parts,...directory,end],{type:mime+'sheet'})
 }
+
+// Local snapshots. Each completed slide is immutable. Renaming a folder only
+// updates the manifest, and an interrupted write leaves the old manifest intact.
+const restoreDialog=$('restoreDialog'),restoreSelect=$('restoreSelect')
+let database,starting=false,restoring=false,unsaved=false,pendingWrites=0,saveChain=Promise.resolve()
+let sessionId,revision=0,savedParts=[],previousState=''
+function storageStatus(message,warning=false){
+  $('storageNote').textContent=message
+  $('storageNote').className=warning?'warning':''
+}
+function unavailable(){
+  storageStatus('本机自动保存不可用，请在刷新前导出明细。',true)
+}
+function writeSnapshot(sources,meta,state){
+  return new Promise((resolve,reject)=>{
+    const tx=database.transaction(['sessions','parts'],'readwrite')
+    const sets=tx.objectStore('sessions'),parts=tx.objectStore('parts')
+    const freshId=()=>Date.now()+'-'+Math.random().toString(36).slice(2)
+    let id=sessionId||freshId(),number=revision+1,manifest=[],fork=false
+    tx.onabort=()=>reject(tx.error||Error('保存中断'))
+    tx.oncomplete=()=>{
+      sessionId=id;revision=number;savedParts=manifest;previousState=state
+      storageStatus(fork?'另一页面也修改了记录，本页已另存一份。':'已自动保存到本机 · 刷新后可恢复')
+      resolve()
+    }
+    const existing=sets.get(id)
+    existing.onsuccess=()=>{
+      // Do not overwrite edits made in another tab after this record was opened.
+      if((existing.result?.revision||0)!==revision){
+        id=freshId();number=1;fork=true
+      }
+      try{
+        for(const [index,batch] of sources.entries()){
+          const item=meta.items[index],prior=!fork&&savedParts[index]
+          const keys=prior?prior.keys.slice():[],from=prior?prior.count:0
+          if(from<item.count){
+            const key=id+':'+index+':'+from
+            const chunk=batch.slice(from,item.count)
+            parts.put({id:key,rows:chunk.map(row=>row.slice()),thumbs:chunk.map(row=>row.thumb||'')})
+            keys.push(key)
+          }
+          manifest.push({...item,keys})
+        }
+        sets.put({...meta,id,revision:number,updated:Date.now(),items:manifest})
+      }catch{tx.abort()}
+    }
+  })
+}
+function saveAnalysis(partial=null){
+  if(!database||restoring||starting||(!batches.length&&!partial))return
+  const sources=partial?[...batches,partial]:batches.slice()
+  const meta={
+    active:sources.indexOf(rows),showAll,params:params.map(e=>e.value),
+    items:sources.map(batch=>({
+      name:rootName(batch),count:batch.length,titles:[...batch.titles],
+      excluded:excluded.has(batch),photos:batch===partial||photoBatches.has(batch),
+      skipped:photoBatches.get(batch)?.skipped||0,
+      pending:batch===partial?list.length-batch.length:photoBatches.get(batch)?.pending||0
+    }))
+  }
+  const state=JSON.stringify(meta)
+  if(!pendingWrites&&state===previousState&&!unsaved)return
+  pendingWrites++
+  saveChain=saveChain.then(async()=>{
+    try{
+      if(previousState!==state||unsaved)await writeSnapshot(sources,meta,state)
+      unsaved=false
+    }catch{
+      unsaved=true
+      storageStatus('本次更改未保存，请导出明细。上次成功保存的记录仍保留。',true)
+    }finally{pendingWrites--}
+  })
+  return saveChain
+}
+function readSaved(meta){
+  return new Promise((resolve,reject)=>{
+    const tx=database.transaction('parts'),store=tx.objectStore('parts')
+    const requests=meta.items.map(item=>item.keys.map(key=>store.get(key)))
+    tx.onabort=()=>reject(tx.error)
+    tx.oncomplete=()=>{
+      try{
+        resolve(requests.map((requests,index)=>{
+          const batch=[],item=meta.items[index]
+          for(const request of requests){
+            const chunk=request.result
+            chunk.rows.forEach((row,i)=>{
+              if(!Array.isArray(row)||row.length<23)throw Error('记录格式异常')
+              const thumb=chunk.thumbs[i]
+              if(typeof thumb==='string'&&thumb.startsWith('data:image/jpeg;base64,'))row.thumb=thumb
+              batch.push(row)
+            })
+          }
+          if(!batch.length||batch.length!==item.count)throw Error('照片记录不完整')
+          batch.titles=new Map(item.titles)
+          return batch
+        }))
+      }catch(error){reject(error)}
+    }
+  })
+}
+function offerRecovery(records){
+  const finish=()=>{
+    starting=false;importLock(false)
+    if(restoreDialog.open)restoreDialog.close()
+  }
+  storageStatus('自动保存到本机 · 仅保存结果和缩略图')
+  if(!records.length){finish();return}
+  records.sort((a,b)=>b.updated-a.updated)
+  const date=m=>new Date(m.updated).toLocaleString('zh-CN',{hour12:false})
+  const name=m=>m.items[Math.max(0,m.active)].name
+  restoreSelect.replaceChildren(...records.map(m=>new Option(date(m)+' · '+name(m),m.id)))
+  restoreSelect.hidden=records.length<2
+  restoreSelect.value=records[0].id
+  function selected(){return records.find(m=>m.id===restoreSelect.value)}
+  restoreSelect.onchange=()=>{
+    const m=selected(),photos=m.items.reduce((n,x)=>n+x.count,0)
+    $('restoreName').textContent=name(m)
+    $('restoreCount').textContent=m.items.length+' 批 · '+photos+' 张照片 · '+date(m)+(m.items.some(x=>x.pending)?' · 上次分析中断，仅恢复已完成的玻片':'')
+    $('restoreError').textContent=''
+  }
+  restoreSelect.onchange()
+  $('startFresh').onclick=()=>{if(!restoring)finish()}
+  restoreDialog.oncancel=e=>{e.preventDefault();if(!restoring)finish()}
+  $('restoreData').onclick=async()=>{
+    if(restoring)return
+    restoring=restoreSelect.disabled=$('startFresh').disabled=$('restoreData').disabled=true
+    const m=selected()
+    try{
+      const loaded=await readSaved(m)
+      loaded.forEach((batch,index)=>{
+        const item=m.items[index]
+        if(item.photos){
+          const files=batch.map(r=>({name:r[0],webkitRelativePath:r[19],restored:true}))
+          photoBatches.set(batch,{files,skipped:item.skipped,pending:item.pending})
+        }
+      })
+      sessionId=m.id;revision=m.revision;savedParts=m.items
+      params.forEach((e,i)=>e.value=m.params[i])
+      batches.push(...loaded)
+      loaded.forEach((batch,i)=>{if(m.items[i].excluded)excluded.add(batch)})
+      busy=false
+      if(photoBatches.has(batches[m.active])){
+        switchBatch(m.active)
+        $('phaseCSV').disabled=false
+      }else{
+        $('blank').textContent='已恢复明细，可在上方查看汇总和导出。'
+      }
+      showAll=m.showAll||!rows.length;renderSession()
+      $('status').textContent='已恢复 '+batches.length+' 批 · '+loaded.reduce((n,b)=>n+b.length,0)+' 张照片'
+      if(m.items.some(x=>x.pending))$('importWarnings').textContent='上次分析中断，仅恢复了已完成的玻片。可重新导入中断的文件夹，并在批次清单中取消勾选原批次。'
+      storageStatus('已恢复本机记录 · 重新分析需导入原图')
+      finish()
+    }catch{
+      batches.length=0;excluded.clear();savedParts=[];sessionId=undefined;revision=0
+      busy=true
+      $('restoreError').textContent='这份记录未能完整读取，原记录仍保留。可以重试或开始新分析。'
+    }finally{
+      restoring=restoreSelect.disabled=$('startFresh').disabled=$('restoreData').disabled=false
+    }
+  }
+  restoreDialog.showModal()
+}
+function openStorage(){
+  starting=true;importLock(true)
+  const fail=()=>{
+    starting=false;importLock(false);database?.close();database=null;unavailable()
+  }
+  try{
+    const request=indexedDB.open('bougainvillea-stigma-local',1)
+    request.onupgradeneeded=()=>{
+      request.result.createObjectStore('sessions',{keyPath:'id'})
+      request.result.createObjectStore('parts',{keyPath:'id'})
+    }
+    request.onerror=request.onblocked=fail
+    request.onsuccess=()=>{
+      if(!starting){request.result.close();return}
+      database=request.result
+      database.onversionchange=()=>{database.close();database=null;unavailable()}
+      try{
+        const records=database.transaction('sessions').objectStore('sessions').getAll()
+        records.onerror=fail
+        records.onsuccess=()=>offerRecovery(records.result)
+      }catch{fail()}
+    }
+  }catch{fail()}
+}
+window.addEventListener?.('beforeunload',event=>{
+  if((busy&&!starting)||pendingWrites||unsaved||(!database&&batches.length)){
+    event.preventDefault();event.returnValue=true
+  }
+})
+try{if(typeof indexedDB!=='undefined')openStorage();else unavailable()}catch{unavailable()}
 
 </script></main></html>
 
